@@ -42,3 +42,20 @@ CREATE TABLE IF NOT EXISTS admin_credentials (
  attempts INT NOT NULL DEFAULT 0,
  window_started BIGINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS menu_items (
+ id VARCHAR(100) PRIMARY KEY,
+ name VARCHAR(120) NOT NULL,
+ category VARCHAR(100) NOT NULL,
+ price INT NULL,
+ price_label VARCHAR(20) NOT NULL DEFAULT '',
+ image MEDIUMTEXT NOT NULL,
+ description TEXT NOT NULL,
+ variant_label VARCHAR(40) NOT NULL DEFAULT '',
+ variants MEDIUMTEXT NOT NULL,
+ is_active INT NOT NULL DEFAULT 1,
+ sort_order INT NOT NULL DEFAULT 0,
+ created_at VARCHAR(30) NOT NULL,
+ updated_at VARCHAR(30) NOT NULL,
+ KEY menu_category_active (category,is_active,sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
