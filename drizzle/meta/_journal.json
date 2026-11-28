@@ -29,6 +29,13 @@
       "when": 1793432278337,
       "tag": "0003_regular_zodiak",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795888560760,
+      "tag": "0005_menu_items",
+      "breakpoints": true
     }
   ]
 }
