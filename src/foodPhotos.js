@@ -18,24 +18,24 @@ const photoGroups = [
   { id: 'poha-upma', label: 'Poha & Upma', match: /\bpoha\b|\bupma\b|\bsprouts\b/, image: commons('Poha and toast.jpg') },
 
   { id: 'pizza', label: 'Pizza Varieties', match: /\bpizza\b/, image: commons('Vegetarian Pizza.jpg') },
-  { id: 'pasta', label: 'Pasta Varieties', match: /\bpasta\b/, image: commons('Pasta with tomato sauce.jpg') },
+  { id: 'pasta', label: 'Pasta Varieties', match: /\bpasta\b/, image: '/images/snacks.webp' },
   { id: 'noodles-rice', label: 'Chinese Noodles & Rice', match: /noodle|fried rice/, image: generatedPhotos.noodles },
   { id: 'indo-chinese', label: 'Indo-Chinese Starters', match: /manchurian|chilli paneer|chilli potato|spring roll|chinese bhel|crispy corn|chilli mushroom|peanut masala/, image: commons('Veg manchurian recipe.jpg') },
   { id: 'paneer-tikka', label: 'Tandoori Starters & Chaap', match: /paneer tikka|chaap|paneer 65|shashlik|sizzler/, image: generatedPhotos.paneerTikka },
   { id: 'paneer-curries', label: 'Paneer Curries', match: /shahi paneer|kadai paneer|matar paneer|khoya paneer|paneer bhurji|paneer butter masala|paneer do pyaza|paneer lababdar|paneer pasanda|paneer makhani|paneer methi malai|paneer khada masala|handi paneer|special paneer angara/, image: generatedPhotos.paneerCurries },
-  { id: 'dal-curries', label: 'Dal Varieties', match: /\bdal\b/, image: commons('Dal Makhani.jpg') },
-  { id: 'vegetable-curries', label: 'Vegetable Curries', match: /kaju curry|malai kofta|chana masala|dum aloo|mix veg|matar|navratan|mushroom|soya chaap gravy|sev bhaji|aloo jeera|aloo masala/, image: commons('Vegetable curry.jpg') },
+  { id: 'dal-curries', label: 'Dal Varieties', match: /\bdal\b/, image: '/images/paneer.webp' },
+  { id: 'vegetable-curries', label: 'Vegetable Curries', match: /kaju curry|malai kofta|chana masala|dum aloo|mix veg|matar|navratan|mushroom|soya chaap gravy|sev bhaji|aloo jeera|aloo masala/, image: '/images/paneer.webp' },
   { id: 'fries', label: 'Fries & Snacks', match: /\bfries\b/, image: commons('French Fries.jpg') },
   { id: 'soups', label: 'Soups', match: /\bsoup\b/, image: commons('TOMATO SOUP.JPG') },
   { id: 'sandwiches', label: 'Sandwich Varieties', match: /sandwich|bread butter/, image: commons('Sandwich tasty food.jpg') },
 
   { id: 'breads-rice-thali', label: 'Breads, Rice & Thalis', match: /thali|combo|pav bhaji|chhole bhature|extra pav|extra bhature|roti|naan|paratha|rice|pulao|biryani/, image: commons('Punjabi Thali.JPG') },
-  { id: 'raita-sides', label: 'Raita, Curd & Sides', match: /raita|curd|papad|salad/, image: commons('Indian salad.jpg') },
+  { id: 'raita-sides', label: 'Raita, Curd & Sides', match: /raita|curd|papad|salad/, image: '/images/feast.webp' },
 
   { id: 'tea-coffee', label: 'Tea & Coffee', match: /\btea\b|\bchai\b|\bcoffee\b/, image: commons('Masala Chai.JPG') },
   { id: 'lassi-coolers', label: 'Lassi & Coolers', match: /lassi|chhaach|lime soda|iced tea/, image: commons('Buttermilk and lassi.jpg') },
   { id: 'shakes', label: 'Shake Varieties', match: /shake/, image: commons('Chocolate Milk Shake.jpg') },
-  { id: 'cold-drinks', label: 'Cold Drinks & Water', match: /soft drink|mineral water/, image: commons('Cold drink.jpg') },
+  { id: 'cold-drinks', label: 'Cold Drinks & Water', match: /soft drink|mineral water/, image: '/images/snacks.webp' },
 
   { id: 'gulab-jamun', label: 'Gulab Jamun', match: /gulab jamun/, image: commons('Gulab Jamun Indian Dessert.jpg') },
   { id: 'ice-cream', label: 'Ice Cream & Sundaes', match: /ice cream|sundae/, image: commons('ICECREAM.jpg') }
