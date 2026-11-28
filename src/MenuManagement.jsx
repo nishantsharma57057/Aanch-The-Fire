@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {Plus,Search,Pencil,Trash2,RotateCcw,ImagePlus,Save,X,Utensils,CheckCircle2,AlertCircle,Eye,EyeOff} from 'lucide-react';
 import {useCommerce,inr} from './Commerce';
 import {categories as starterGroups,itemId} from './menu';
-import {foodPhoto,foodPhotoStyle} from './foodPhotos';
+import {foodPhoto,foodPhotoFallback} from './foodPhotos';
 import './menu-management.css';
 
 const blank=()=>({name:'',category:starterGroups[0]||'Breakfast',price:'',image:'',description:'',variantLabel:'',variantsText:'',active:true,sortOrder:0});
@@ -35,8 +35,7 @@ function imageToWebp(file){
 }
 
 function PhotoPreview({item,className=''}) {
- const style=foodPhotoStyle(item||{});
- return <div className={'menu-item-photo '+className} style={style} role="img" aria-label={(item?.name||'Food item')+' photo'}/>;
+ return <div className={'menu-item-photo '+className}><img src={foodPhoto(item||{})} alt={(item?.name||'Food item')+' photo'} loading="lazy" onError={e=>{const fallback=foodPhotoFallback(item);if(e.currentTarget.src!==fallback)e.currentTarget.src=fallback}}/></div>;
 }
 
 export default function MenuManagement(){
@@ -127,7 +126,7 @@ export default function MenuManagement(){
  }
  async function archive(item){
   const action=item.active===false?'restore':'hide';
-  const message=item.active===false?'Restore this food item to the customer menu?':'Hide this food item from new customer orders? Old orders will remain unchanged.';
+  const message=item.active===false?'Restore this food item to the customer menu?':'Delete this food item from the customer menu? It will be archived so old order history remains unchanged.';
   if(!window.confirm(message))return;
   setError('');setNotice('');
   try{
@@ -195,7 +194,7 @@ export default function MenuManagement(){
      <td>{item.variants?.length?<><strong>{item.variantLabel}</strong><small>{item.variants.join(', ')}</small></>:'—'}</td>
      <td>{typeof item.price==='number'?inr(item.price):item.price}</td>
      <td><span className={'menu-admin-status '+(item.active===false?'hidden':'live')}>{item.active===false?'Hidden':'Live'}</span></td>
-     <td><div className="menu-admin-actions"><button type="button" title="Edit food item" aria-label={'Edit '+item.name} onClick={()=>startEdit(item)}><Pencil size={15}/></button><button type="button" title={item.active===false?'Restore food item':'Hide food item'} aria-label={(item.active===false?'Restore ':'Hide ')+item.name} onClick={()=>archive(item)}>{item.active===false?<RotateCcw size={15}/>:<EyeOff size={15}/>}</button></div></td>
+     <td><div className="menu-admin-actions"><button type="button" title="Edit food item" aria-label={'Edit '+item.name} onClick={()=>startEdit(item)}><Pencil size={15}/></button><button type="button" title={item.active===false?'Restore food item':'Delete / hide food item'} aria-label={(item.active===false?'Restore ':'Delete ')+item.name} onClick={()=>archive(item)}>{item.active===false?<RotateCcw size={15}/>:<Trash2 size={15}/>}</button></div></td>
     </tr>)}</tbody></table></div>}
    <p className="menu-admin-footnote">Hiding a food item removes it from new customer orders. Past orders and their recorded prices are preserved.</p>
   </section>
