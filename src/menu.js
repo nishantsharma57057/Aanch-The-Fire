@@ -13,8 +13,9 @@ const groups = {
 'Desserts & Sides':[['Mango Ice Cream',90],['Vanilla Ice Cream',90],['Pineapple Ice Cream',90],['Chocolate Ice Cream',90],['Strawberry Ice Cream',90],['Kesar Pista Ice Cream',90],['Butterscotch Ice Cream',90],['Choco Chips Ice Cream',90],['American Nuts Ice Cream',90],['Single Sundae',100],['Ice Cream Single Scoop',50],['Plain Curd',50],['Mix Veg Raita',150],['Pineapple Raita',180],['Boondi Raita',120],['Fruits Raita',180],['Gulab Jamun (2 pcs)',100],['Gulab Jamun with Ice Cream',100],['Green Salad',80],['Masala Papad',80],['Roasted Papad',30],['Fried Papad',40],['Cucumber Salad',80]]};
 export const categories=Object.keys(groups);
 export const menu=Object.entries(groups).flatMap(([category,items])=>items.map(([name,price])=>({name,price,category})));
-export const itemId = item => `${item.category}-${item.name}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+export const itemId = item => item?.id || `${item.category}-${item.name}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
 export function variantsFor(item){
+ if(Array.isArray(item?.variants))return item.variants.filter(v=>typeof v==='string'&&v.trim()).slice(0,12);
  if(item.name==='Junglee Combo — any one')return ['Junglee sandwich + cold coffee','Dal makhani + 2 baby naan','Paneer butter masala + 2 baby naan','Chana masala + missi masala roti + butter roti','Mix veg + baby naan + butter roti'];
  if(item.name.includes('Dry / Gravy'))return ['Dry','Gravy'];
  if(['Shahi Paneer','Khoya Paneer','Kaju Curry','Malai Kofta','Navratan Curry'].includes(item.name))return ['Yellow gravy','White gravy'];
