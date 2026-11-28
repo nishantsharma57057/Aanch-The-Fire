@@ -66,6 +66,17 @@
 .menu-admin-actions{display:flex;gap:6px}
 .menu-admin-actions button{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);background:white;color:var(--ink);cursor:pointer;border-radius:6px}
 .menu-admin-actions button:hover{border-color:var(--red);color:var(--red)}
+.menu-admin-actions button.danger-icon:hover{border-color:#a82f22;color:#a82f22;background:#fdf2f1}
+.menu-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.menu-heading-actions .danger-outline{border-color:#d8b3ad;color:#8f2b20}
+.menu-heading-actions .danger-outline:hover{border-color:#a82f22;background:#fdf2f1}
+.menu-hidden-callout{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:#faf1e8;border:1px solid #e4cbb3;border-radius:8px;margin-bottom:14px;font-size:11px;color:#6f3e19}
+.menu-hidden-callout button{border:0;background:transparent;color:var(--red);font:700 11px var(--sans);cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}
+.menu-inline-confirm{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--ink);white-space:nowrap}
+.menu-inline-confirm button{padding:5px 9px;border-radius:5px;font:700 10px var(--sans);cursor:pointer;border:1px solid transparent}
+.menu-confirm-yes{background:#a82f22;color:#fff}
+.menu-confirm-yes:hover{background:#8d2419}
+.menu-confirm-no{background:#fff;border-color:var(--line)!important;color:var(--ink)}
 .menu-admin-footnote{font-size:10px;line-height:1.6;color:var(--muted);margin:13px 0 0}
 .menu-manager-empty{min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:12px}
 .menu-manager-empty strong{color:var(--ink);font:500 22px var(--serif,Georgia,serif)}

@@ -34,21 +34,43 @@ function publicMenuItem(row){
   active:Number(row.is_active)!==0,sortOrder:Number(row.sort_order)||0
  };
 }
+const canonicalMenuIds=new Set(menu.map(item=>itemId(item)));
+const menuAliasNames=new Map([
+ ['sambhar vada','vada sambhar'],
+ ['sandwich veg','veg sandwich'],
+ ['grill sandwich','veg grill sandwich']
+]);
 async function ensureMenuItems(DB){
  const count=await DB.prepare('SELECT COUNT(*) AS count FROM menu_items').first();
  if(Number(count?.count)>0){
-  const duplicatePairs=[
-   ['breakfast-plain-dosa','south-indian-plain-dosa'],
-   ['breakfast-idli-sambar','south-indian-idli-sambar'],
-   ['breakfast-sambhar-vada','south-indian-vada-sambhar'],
-   ['breakfast-sandwich-veg','soups-sandwiches-veg-sandwich'],
-   ['breakfast-grill-sandwich','soups-sandwiches-veg-grill-sandwich']
-  ];
-  for(const[dupId,keepId]of duplicatePairs){
-   const both=await DB.prepare('SELECT COUNT(*) AS count FROM menu_items WHERE id IN (?,?)').bind(dupId,keepId).first();
-   if(Number(both?.count)===2){
-    await DB.prepare('DELETE FROM menu_items WHERE id = ?').bind(dupId).run();
+  const allRows=(await DB.prepare('SELECT id,name,category,is_active,sort_order FROM menu_items ORDER BY is_active DESC,sort_order ASC,id ASC').all()).results||[];
+  const presentNames=new Set(allRows.map(r=>String(r.name||'').trim().toLowerCase()));
+  const byCanonicalName=new Map();
+  const deleteIds=[];
+  for(const row of allRows){
+   const rawName=String(row.name||'').trim().toLowerCase();
+   const aliasTarget=menuAliasNames.get(rawName);
+   if(aliasTarget&&presentNames.has(aliasTarget)){
+    deleteIds.push(row.id);
+    continue;
    }
+   const group=byCanonicalName.get(rawName)||[];
+   group.push(row);
+   byCanonicalName.set(rawName,group);
+  }
+  for(const group of byCanonicalName.values()){
+   if(group.length<=1)continue;
+   group.sort((a,b)=>{
+    const activeDiff=(Number(b.is_active)!==0?1:0)-(Number(a.is_active)!==0?1:0);
+    if(activeDiff)return activeDiff;
+    const canonDiff=(canonicalMenuIds.has(b.id)?1:0)-(canonicalMenuIds.has(a.id)?1:0);
+    if(canonDiff)return canonDiff;
+    return (Number(a.sort_order)||0)-(Number(b.sort_order)||0);
+   });
+   for(const dup of group.slice(1))deleteIds.push(dup.id);
+  }
+  for(const dupId of deleteIds){
+   await DB.prepare('DELETE FROM menu_items WHERE id = ?').bind(dupId).run();
   }
   return;
  }
@@ -197,7 +219,12 @@ export async function api(request,env){
   const row=await env.DB.prepare('SELECT * FROM menu_items WHERE id=?').bind(id).first();
   return json({item:publicMenuItem(row)},201);
  }
- const menuItemRoute=path.match(/^\/api\/admin\/menu-items\/([a-z0-9_-]{1,100})(\/delete)?$/i);
+ if(path==='/api/admin/menu-items/purge-hidden'&&method==='POST'){
+  assert(await hasAdminSession(request,env),'Restaurant management access is required.',403);
+  const res=await env.DB.prepare('DELETE FROM menu_items WHERE is_active = 0 AND price IS NOT NULL').run();
+  return json({removed:Number(res?.meta?.changes)||0});
+ }
+ const menuItemRoute=path.match(/^\/api\/admin\/menu-items\/([a-z0-9_-]{1,100})(\/delete|\/remove)?$/i);
  if(menuItemRoute&&method==='POST'){
   assert(await hasAdminSession(request,env),'Restaurant management access is required.',403);
   const id=menuItemRoute[1];
@@ -206,6 +233,10 @@ export async function api(request,env){
   if(menuItemRoute[2]==='/delete'){
    await env.DB.prepare('UPDATE menu_items SET is_active=0,updated_at=? WHERE id=?').bind(new Date().toISOString(),id).run();
    return json({deleted:true,id});
+  }
+  if(menuItemRoute[2]==='/remove'){
+   await env.DB.prepare('DELETE FROM menu_items WHERE id=?').bind(id).run();
+   return json({removed:true,id});
   }
   const body=await readBody(request);
   const resolvedImage=await resolvePinterestImage(body.image);

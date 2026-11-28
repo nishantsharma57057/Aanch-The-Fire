@@ -46,6 +46,9 @@ export default function MenuManagement(){
  const[loading,setLoading]=useState(true);
  const[saving,setSaving]=useState(false);
  const[togglingId,setTogglingId]=useState('');
+ const[confirmRemoveId,setConfirmRemoveId]=useState('');
+ const[confirmPurgeHidden,setConfirmPurgeHidden]=useState(false);
+ const[purgingHidden,setPurgingHidden]=useState(false);
  const[error,setError]=useState('');
  const[notice,setNotice]=useState('');
  const[search,setSearch]=useState('');
@@ -154,6 +157,29 @@ export default function MenuManagement(){
   }catch(e){setError(e.message)}
   finally{setTogglingId('')}
  }
+ async function removePermanently(item){
+  if(togglingId)return;
+  setTogglingId(item.id);setError('');setNotice('');
+  try{
+   await c.api('/admin/menu-items/'+encodeURIComponent(item.id)+'/remove',{});
+   setConfirmRemoveId('');
+   if(editingId===item.id)resetForm();
+   await load({quiet:true});await c.refreshMenu();
+   setNotice(`${item.name} was permanently removed from the menu.`);
+  }catch(e){setError(e.message)}
+  finally{setTogglingId('')}
+ }
+ async function purgeHiddenItems(){
+  if(purgingHidden)return;
+  setPurgingHidden(true);setError('');setNotice('');
+  try{
+   const res=await c.api('/admin/menu-items/purge-hidden',{});
+   setConfirmPurgeHidden(false);
+   await load({quiet:true});await c.refreshMenu();
+   setNotice(`Removed ${res.removed||0} hidden food item${res.removed===1?'':'s'} permanently.`);
+  }catch(e){setError(e.message)}
+  finally{setPurgingHidden(false)}
+ }
  return <section className="menu-manager">
   <div className="menu-manager-heading">
    <div><p className="eyebrow">AANCH · ONLINE ORDER CATALOGUE</p><h1>Menu <em>management.</em></h1><p>Synced directly with your <strong>/#/order</strong> menu — add dishes, update photos or prices, and show or hide items anytime.</p></div>
@@ -201,8 +227,12 @@ export default function MenuManagement(){
   <section className="menu-items-manager panel">
    <div className="menu-items-manager-heading">
     <div><p className="eyebrow">ONLINE ORDER MENU</p><h2>{statusFilter==='active'?'Active & shown items':statusFilter==='hidden'?'Hidden items':statusFilter==='mrp'?'Counter / MRP items':'All /#/order items'} <small className="menu-list-count">Showing {filtered.length} of {statusFilter==='mrp'?mrpItems.length:orderItems.length}</small></h2></div>
-    <button className="button outlined" onClick={()=>load()} disabled={loading}>{loading?'Loading…':'Refresh'}</button>
+    <div className="menu-heading-actions">
+     {statusFilter==='hidden'&&hiddenOrderItems.length>0&&(!confirmPurgeHidden?<button type="button" className="button outlined danger-outline" onClick={()=>setConfirmPurgeHidden(true)}><Trash2 size={14}/> Delete all hidden ({hiddenOrderItems.length})</button>:<span className="menu-inline-confirm"><span>Delete all {hiddenOrderItems.length} hidden?</span><button type="button" className="menu-confirm-yes" disabled={purgingHidden} onClick={purgeHiddenItems}>{purgingHidden?'Deleting…':'Yes, delete'}</button><button type="button" className="menu-confirm-no" onClick={()=>setConfirmPurgeHidden(false)}>Cancel</button></span>)}
+     <button className="button outlined" onClick={()=>load()} disabled={loading}>{loading?'Loading…':'Refresh'}</button>
+    </div>
    </div>
+   {hiddenOrderItems.length>0&&statusFilter!=='hidden'&&<div className="menu-hidden-callout"><span><strong>{activeOrderItems.length}</strong> dishes are currently live on <strong>/#/order</strong>, plus <strong>{hiddenOrderItems.length}</strong> hidden {hiddenOrderItems.length===1?'item':'items'} (total {orderItems.length}).</span><button type="button" onClick={()=>setStatusFilter('hidden')}>View hidden ({hiddenOrderItems.length}) →</button></div>}
    <div className="menu-items-filters">
     <label className="menu-admin-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name, group or flavour…"/></label>
     <select aria-label="Filter by group" value={groupFilter} onChange={e=>setGroupFilter(e.target.value)}><option value="All">All groups ({groups.length})</option>{groups.map(g=><option key={g} value={g}>{g}</option>)}</select>
@@ -223,9 +253,9 @@ export default function MenuManagement(){
      <td>{item.variants?.length?<><strong>{item.variantLabel}</strong><small>{item.variants.join(', ')}</small></>:'—'}</td>
      <td>{typeof item.price==='number'?inr(item.price):item.price}</td>
      <td><span className={'menu-admin-status '+(item.active===false?'hidden':isOrderItem(item)?'live':'mrp')}>{item.active===false?'Hidden':isOrderItem(item)?'Active · Shown':'Counter MRP'}</span></td>
-     <td><div className="menu-admin-actions"><button type="button" title="Edit food item" aria-label={'Edit '+item.name} onClick={()=>startEdit(item)}><Pencil size={15}/></button><button type="button" disabled={togglingId===item.id} title={item.active===false?'Show on /#/order':'Hide from /#/order'} aria-label={(item.active===false?'Show ':'Hide ')+item.name} onClick={()=>toggleVisibility(item)}>{item.active===false?<Eye size={15}/>:<EyeOff size={15}/>}</button></div></td>
+     <td>{confirmRemoveId===item.id?<div className="menu-inline-confirm"><button type="button" className="menu-confirm-yes" disabled={togglingId===item.id} onClick={()=>removePermanently(item)}>{togglingId===item.id?'…':'Delete'}</button><button type="button" className="menu-confirm-no" onClick={()=>setConfirmRemoveId('')}>No</button></div>:<div className="menu-admin-actions"><button type="button" title="Edit food item" aria-label={'Edit '+item.name} onClick={()=>startEdit(item)}><Pencil size={15}/></button><button type="button" disabled={togglingId===item.id} title={item.active===false?'Show on /#/order':'Hide from /#/order'} aria-label={(item.active===false?'Show ':'Hide ')+item.name} onClick={()=>toggleVisibility(item)}>{item.active===false?<Eye size={15}/>:<EyeOff size={15}/>}</button><button type="button" className="danger-icon" disabled={togglingId===item.id} title="Permanently delete food item" aria-label={'Delete '+item.name} onClick={()=>setConfirmRemoveId(item.id)}><Trash2 size={15}/></button></div>}</td>
     </tr>)}</tbody></table></div>}
-   <p className="menu-admin-footnote">Showing the exact dishes listed on <strong>/#/order</strong> ({activeOrderItems.length} active &amp; shown, {hiddenOrderItems.length} hidden{mrpItems.length?`, plus ${mrpItems.length} counter-only MRP items under the status filter`:''}). Hiding a dish removes it from /#/order immediately while preserving past order history.</p>
+   <p className="menu-admin-footnote">Showing the exact dishes listed on <strong>/#/order</strong> ({activeOrderItems.length} active &amp; shown, {hiddenOrderItems.length} hidden{mrpItems.length?`, plus ${mrpItems.length} counter-only MRP items under the status filter`:''}). Hide pauses a dish temporarily; Delete removes it permanently without affecting past order records.</p>
   </section>
  </section>
 }
