@@ -59,7 +59,7 @@ export function foodPhoto(item) {
   // Only return browser-loadable image sources; otherwise use this dish's
   // actual mapped photograph.
   const savedImage = typeof item?.image === 'string' ? item.image.trim() : '';
-  const isBrowserImage = /^(?:https?:\\/\\/|\\/images\\/|data:image\\/(?:webp|jpeg|png);base64,)/i.test(savedImage);
+  const isBrowserImage = /^(?:https?:\/\/|\/images\/|data:image\/(?:webp|jpeg|png);base64,)/i.test(savedImage);
   if (savedImage && !/^sprite:/i.test(savedImage) && isBrowserImage) return savedImage;
   return foodPhotoGroup(item).image;
 }
