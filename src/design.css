@@ -58,3 +58,9 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;min-height:50px;l
   .online-dish-group-heading h3{font-size:24px}
   .online-group-count{font-size:9px;padding:5px 8px}
 }
+/* Keep online-order dish photos at the original compact width; never show a Pinterest hover label. */
+.online-dishes .dish-photo-link,
+.online-dishes .dish-type-art{width:100px!important;max-width:100px;flex:0 0 100px}
+.online-dishes .dish-photo-link:before,
+.online-dishes .dish-photo-link:after{content:none!important;display:none!important}
+.online-dishes .dish-photo-link{cursor:default}
