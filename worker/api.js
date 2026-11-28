@@ -29,7 +29,7 @@ function publicMenuItem(row){
  return {
   id:row.id,name:row.name,category:row.category,
   price:row.price===null||row.price===undefined?(row.price_label||'MRP'):Number(row.price),
-  image:row.image,description:row.description||'',
+  image:typeof row.image==='string'&&!/^sprite:/i.test(row.image.trim())?row.image:'',description:row.description||'',
   variantLabel:row.variant_label||'',variants:parseVariants(row.variants),
   active:Number(row.is_active)!==0,sortOrder:Number(row.sort_order)||0
  };
@@ -58,13 +58,13 @@ async function loadMenuItems(DB,{includeInactive=false}={}){
 }
 function cleanMenuImage(value,fallback){
  const image=typeof value==='string'?value.trim():'';
- if(!image)return fallback;
+ if(!image||/^sprite:/i.test(image))return fallback;
  assert(image.length<=2100000,'Food image is too large. Use a smaller image (under 1.5 MB).');
  if(image.startsWith('data:')){
   assert(/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(image),'Upload a valid JPG, PNG or WebP image.');
   return image;
  }
- assert(image.startsWith('sprite:')||/^https?:\/\//i.test(image)||image.startsWith('/images/'),'Use an uploaded image, image URL or an Aanch photo.');
+ assert(/^https?:\/\//i.test(image)||image.startsWith('/images/'),'Use an uploaded image, image URL or an Aanch photo.');
  return image;
 }
 function normalizedMenuInput(body,fallbackImage){
