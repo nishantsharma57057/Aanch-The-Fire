@@ -35,34 +35,47 @@ function imageToWebp(file){
 }
 
 function PhotoPreview({item,className=''}) {
- return <div className={'menu-item-photo '+className}><img src={foodPhoto(item||{})} alt={(item?.name||'Food item')+' photo'} loading="lazy" onError={e=>{const fallback=foodPhotoFallback(item);if(e.currentTarget.getAttribute('src')!==fallback)e.currentTarget.src=fallback}}/></div>;
+ return <div className={'menu-item-photo '+className}><img src={foodPhoto(item||{})} alt={(item?.name||'Food item')+' photo'} loading="lazy" referrerPolicy="no-referrer" onError={e=>{const fallback=foodPhotoFallback(item);if(e.currentTarget.getAttribute('src')!==fallback)e.currentTarget.src=fallback}}/></div>;
 }
+
+const isOrderItem=item=>typeof item?.price==='number';
 
 export default function MenuManagement(){
  const c=useCommerce();
  const[items,setItems]=useState([]);
  const[loading,setLoading]=useState(true);
  const[saving,setSaving]=useState(false);
+ const[togglingId,setTogglingId]=useState('');
  const[error,setError]=useState('');
  const[notice,setNotice]=useState('');
  const[search,setSearch]=useState('');
  const[groupFilter,setGroupFilter]=useState('All');
- const[statusFilter,setStatusFilter]=useState('active');
+ const[statusFilter,setStatusFilter]=useState('all');
  const[editingId,setEditingId]=useState('');
- const[formOpen,setFormOpen]=useState(true);
+ const[formOpen,setFormOpen]=useState(false);
  const[form,setForm]=useState(blank());
  const[customGroup,setCustomGroup]=useState(false);
  const[otherVariant,setOtherVariant]=useState('');
  const[imageBusy,setImageBusy]=useState(false);
 
+ const orderItems=useMemo(()=>items.filter(isOrderItem),[items]);
+ const activeOrderItems=useMemo(()=>orderItems.filter(i=>i.active!==false),[orderItems]);
+ const hiddenOrderItems=useMemo(()=>orderItems.filter(i=>i.active===false),[orderItems]);
+ const mrpItems=useMemo(()=>items.filter(i=>!isOrderItem(i)),[items]);
  const groups=useMemo(()=>[...new Set([...starterGroups,...items.map(i=>i.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b)),[items]);
- const filtered=useMemo(()=>items.filter(item=>{
+ const orderGroupCount=useMemo(()=>new Set(activeOrderItems.map(i=>i.category).filter(Boolean)).size,[activeOrderItems]);
+ const variantCount=useMemo(()=>orderItems.filter(i=>i.variants?.length).length,[orderItems]);
+
+ const filtered=useMemo(()=>{
+  const base=statusFilter==='mrp'?mrpItems:orderItems;
   const q=search.trim().toLowerCase();
-  const matchesSearch=!q||[item.name,item.category,item.description,item.variantLabel,...(item.variants||[])].join(' ').toLowerCase().includes(q);
-  const matchesGroup=groupFilter==='All'||item.category===groupFilter;
-  const matchesStatus=statusFilter==='all'||(statusFilter==='active'?item.active!==false:item.active===false);
-  return matchesSearch&&matchesGroup&&matchesStatus;
- }),[items,search,groupFilter,statusFilter]);
+  return base.filter(item=>{
+   const matchesSearch=!q||[item.name,item.category,item.description,item.variantLabel,...(item.variants||[])].join(' ').toLowerCase().includes(q);
+   const matchesGroup=groupFilter==='All'||item.category===groupFilter;
+   const matchesStatus=statusFilter==='all'||statusFilter==='mrp'||(statusFilter==='active'?item.active!==false:item.active===false);
+   return matchesSearch&&matchesGroup&&matchesStatus;
+  });
+ },[orderItems,mrpItems,search,groupFilter,statusFilter]);
 
  async function load({quiet=false}={}){
   if(!quiet)setLoading(true);
@@ -126,28 +139,32 @@ export default function MenuManagement(){
   }catch(e){setError(e.message)}
   finally{setSaving(false)}
  }
- async function archive(item){
-  const action=item.active===false?'restore':'hide';
-  const message=item.active===false?'Restore this food item to the customer menu?':'Delete this food item from the customer menu? It will be archived so old order history remains unchanged.';
-  if(!window.confirm(message))return;
-  setError('');setNotice('');
+ async function toggleVisibility(item){
+  if(togglingId)return;
+  const restoring=item.active===false;
+  setTogglingId(item.id);setError('');setNotice('');
   try{
-   if(item.active===false)await c.api('/admin/menu-items/'+encodeURIComponent(item.id),{name:item.name,category:item.category,price:typeof item.price==='number'?item.price:'',image:item.image,description:item.description||'',variantLabel:item.variantLabel||'',variants:item.variants||[],active:true,sortOrder:item.sortOrder||0});
-   else await c.api('/admin/menu-items/'+encodeURIComponent(item.id)+'/delete',{});
+   if(restoring){
+    await c.api('/admin/menu-items/'+encodeURIComponent(item.id),{name:item.name,category:item.category,price:typeof item.price==='number'?item.price:'',image:item.image,description:item.description||'',variantLabel:item.variantLabel||'',variants:item.variants||[],active:true,sortOrder:item.sortOrder||0});
+   }else{
+    await c.api('/admin/menu-items/'+encodeURIComponent(item.id)+'/delete',{});
+   }
    await load({quiet:true});await c.refreshMenu();
-   setNotice(action==='restore'?'Food item restored.':'Food item hidden from the customer menu.');
+   setNotice(restoring?`${item.name} is now active and shown on /#/order.`:`${item.name} is now hidden from /#/order.`);
   }catch(e){setError(e.message)}
+  finally{setTogglingId('')}
  }
  return <section className="menu-manager">
   <div className="menu-manager-heading">
-   <div><p className="eyebrow">AANCH · RESTAURANT CATALOGUE</p><h1>Menu <em>management.</em></h1><p>Add dishes, upload photographs, set prices and organise optional flavours or types.</p></div>
+   <div><p className="eyebrow">AANCH · ONLINE ORDER CATALOGUE</p><h1>Menu <em>management.</em></h1><p>Synced directly with your <strong>/#/order</strong> menu — add dishes, update photos or prices, and show or hide items anytime.</p></div>
    <button className="button gold" onClick={startAdd}><Plus size={17}/> Add food item</button>
   </div>
-  <div className="menu-manager-stats">
-   <div><span>All items</span><strong>{items.length}</strong></div>
-   <div><span>Live on website</span><strong>{items.filter(i=>i.active!==false).length}</strong></div>
-   <div><span>Groups</span><strong>{new Set(items.map(i=>i.category)).size}</strong></div>
-   <div><span>With type / flavour</span><strong>{items.filter(i=>i.variants?.length).length}</strong></div>
+  <div className="menu-manager-stats" role="group" aria-label="Online menu counts">
+   <button type="button" className={'menu-stat-card'+(statusFilter==='all'?' selected':'')} onClick={()=>setStatusFilter('all')}><span>Total items</span><strong>{orderItems.length}</strong><small>Synced with /#/order</small></button>
+   <button type="button" className={'menu-stat-card is-active'+(statusFilter==='active'?' selected':'')} onClick={()=>setStatusFilter('active')}><span>Active &amp; shown</span><strong>{activeOrderItems.length}</strong><small>Live on /#/order</small></button>
+   <button type="button" className={'menu-stat-card is-hidden'+(statusFilter==='hidden'?' selected':'')} onClick={()=>setStatusFilter('hidden')}><span>Hidden items</span><strong>{hiddenOrderItems.length}</strong><small>Paused from /#/order</small></button>
+   <div className="menu-stat-card"><span>Active groups</span><strong>{orderGroupCount}</strong><small>{groups.length} total groups</small></div>
+   <div className="menu-stat-card"><span>With options</span><strong>{variantCount}</strong><small>Flavour / gravy dropdown</small></div>
   </div>
   <section className="menu-editor panel" id="menu-item-form">
    <div className="menu-editor-heading"><div><p className="eyebrow">{editingId?'EDIT MENU ITEM':'CATALOGUE EDITOR'}</p><h2>{editingId?'Update food item':'Add a food item'}</h2></div><button type="button" className="menu-editor-toggle" onClick={()=>setFormOpen(v=>!v)}>{formOpen?'Hide form':'Show form'}</button></div>
@@ -157,7 +174,7 @@ export default function MenuManagement(){
      <label>Group / category <span>*</span>
       {!customGroup?<select value={form.category} onChange={e=>{if(e.target.value==='__new__'){setCustomGroup(true);setField('category','')}else setField('category',e.target.value)}}>{groups.map(g=><option key={g} value={g}>{g}</option>)}<option value="__new__">+ Create new group…</option></select>:<div className="menu-custom-group"><input autoFocus value={form.category} onChange={e=>setField('category',e.target.value)} placeholder="Enter new group name"/><button type="button" onClick={()=>{setCustomGroup(false);setField('category',groups[0]||'')}}>Choose existing</button></div>}
      </label>
-     <label>Price type<select value={form.priceType} onChange={e=>setField('priceType',e.target.value)}><option value="fixed">Fixed price</option><option value="mrp">MRP / pay at counter</option></select></label>
+     <label>Price type<select value={form.priceType} onChange={e=>setField('priceType',e.target.value)}><option value="fixed">Fixed price (shown on /#/order)</option><option value="mrp">MRP / pay at counter only</option></select></label>
      <label>Price (₹) {form.priceType==='fixed'&&<span>*</span>}<input type="number" min="0" max="100000" step="1" required={form.priceType==='fixed'} disabled={form.priceType==='mrp'} value={form.price} onChange={e=>setField('price',e.target.value)} placeholder={form.priceType==='mrp'?'MRP selected':'e.g. 150'}/></label>
      <label>Dropdown type / flavour <small>(optional)</small><select value={form.variantLabel} onChange={e=>setField('variantLabel',e.target.value)}>{labels.map(l=><option key={l} value={l}>{l||'No dropdown'}</option>)}</select></label>
      {form.variantLabel==='Other'&&<label>Custom dropdown label<input value={otherVariant} onChange={e=>setOtherVariant(e.target.value)} placeholder="e.g. Spice level"/></label>}
@@ -175,32 +192,40 @@ export default function MenuManagement(){
       <button type="button" className="menu-suggest-photo" onClick={useSuggestedImage}>Use suggested group photo</button>
       {form.image&&<button type="button" className="menu-suggest-photo" onClick={()=>setField('image','')}>Clear custom image</button>}
      </div>
-     <label className="menu-active-toggle"><input type="checkbox" checked={form.active} onChange={e=>setField('active',e.target.checked)}/><span>{form.active?'Visible on customer website':'Hidden from customer website'}</span></label>
+     <label className="menu-active-toggle"><input type="checkbox" checked={form.active} onChange={e=>setField('active',e.target.checked)}/><span>{form.active?'Active & shown on /#/order':'Hidden from /#/order'}</span></label>
     </div>
     {error&&<p role="alert" className="inline-error">{error}</p>}
     <div className="menu-form-actions"><button className="button gold" disabled={saving||imageBusy}>{saving?'Saving…':editingId?'Save changes':'Add food item'}<Save size={16}/></button><button type="button" className="button outlined" onClick={resetForm} disabled={saving}>Reset</button></div>
    </form>}
   </section>
   <section className="menu-items-manager panel">
-   <div className="menu-items-manager-heading"><div><p className="eyebrow">YOUR FOOD CATALOGUE</p><h2>All menu items</h2></div><button className="button outlined" onClick={()=>load()} disabled={loading}>{loading?'Loading…':'Refresh'}</button></div>
+   <div className="menu-items-manager-heading">
+    <div><p className="eyebrow">ONLINE ORDER MENU</p><h2>{statusFilter==='active'?'Active & shown items':statusFilter==='hidden'?'Hidden items':statusFilter==='mrp'?'Counter / MRP items':'All /#/order items'} <small className="menu-list-count">Showing {filtered.length} of {statusFilter==='mrp'?mrpItems.length:orderItems.length}</small></h2></div>
+    <button className="button outlined" onClick={()=>load()} disabled={loading}>{loading?'Loading…':'Refresh'}</button>
+   </div>
    <div className="menu-items-filters">
     <label className="menu-admin-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name, group or flavour…"/></label>
-    <select aria-label="Filter by group" value={groupFilter} onChange={e=>setGroupFilter(e.target.value)}><option>All</option>{groups.map(g=><option key={g}>{g}</option>)}</select>
-    <select aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="active">Live items</option><option value="all">All statuses</option><option value="hidden">Hidden items</option></select>
+    <select aria-label="Filter by group" value={groupFilter} onChange={e=>setGroupFilter(e.target.value)}><option value="All">All groups ({groups.length})</option>{groups.map(g=><option key={g} value={g}>{g}</option>)}</select>
+    <select aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
+     <option value="all">All /#/order items ({orderItems.length})</option>
+     <option value="active">Active &amp; shown ({activeOrderItems.length})</option>
+     <option value="hidden">Hidden items ({hiddenOrderItems.length})</option>
+     {mrpItems.length>0&&<option value="mrp">Counter / MRP only ({mrpItems.length})</option>}
+    </select>
    </div>
    {notice&&<p role="status" className="menu-manager-notice"><CheckCircle2 size={16}/>{notice}</p>}
    {error&&!formOpen&&<p role="alert" className="inline-error">{error}</p>}
-   {loading?<p className="menu-manager-empty">Loading menu items…</p>:!filtered.length?<div className="menu-manager-empty"><Utensils size={25}/><strong>No matching food items</strong><span>Try another search or add a new dish.</span></div>:
+   {loading?<p className="menu-manager-empty">Loading menu items…</p>:!filtered.length?<div className="menu-manager-empty"><Utensils size={25}/><strong>No matching food items</strong><span>{statusFilter==='hidden'&&hiddenOrderItems.length===0?'All /#/order items are currently active and visible.':'Try another search or filter.'}</span></div>:
     <div className="menu-table-wrap"><table className="menu-admin-table"><thead><tr><th>Image</th><th>Food item</th><th>Group</th><th>Type / flavour</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map(item=><tr key={item.id}>
      <td><PhotoPreview item={item} className="menu-table-photo"/></td>
      <td><strong>{item.name}</strong>{item.description&&<small>{item.description}</small>}</td>
      <td>{item.category}</td>
      <td>{item.variants?.length?<><strong>{item.variantLabel}</strong><small>{item.variants.join(', ')}</small></>:'—'}</td>
      <td>{typeof item.price==='number'?inr(item.price):item.price}</td>
-     <td><span className={'menu-admin-status '+(item.active===false?'hidden':'live')}>{item.active===false?'Hidden':'Live'}</span></td>
-     <td><div className="menu-admin-actions"><button type="button" title="Edit food item" aria-label={'Edit '+item.name} onClick={()=>startEdit(item)}><Pencil size={15}/></button><button type="button" title={item.active===false?'Restore food item':'Delete / hide food item'} aria-label={(item.active===false?'Restore ':'Delete ')+item.name} onClick={()=>archive(item)}>{item.active===false?<RotateCcw size={15}/>:<Trash2 size={15}/>}</button></div></td>
+     <td><span className={'menu-admin-status '+(item.active===false?'hidden':isOrderItem(item)?'live':'mrp')}>{item.active===false?'Hidden':isOrderItem(item)?'Active · Shown':'Counter MRP'}</span></td>
+     <td><div className="menu-admin-actions"><button type="button" title="Edit food item" aria-label={'Edit '+item.name} onClick={()=>startEdit(item)}><Pencil size={15}/></button><button type="button" disabled={togglingId===item.id} title={item.active===false?'Show on /#/order':'Hide from /#/order'} aria-label={(item.active===false?'Show ':'Hide ')+item.name} onClick={()=>toggleVisibility(item)}>{item.active===false?<Eye size={15}/>:<EyeOff size={15}/>}</button></div></td>
     </tr>)}</tbody></table></div>}
-   <p className="menu-admin-footnote">Hiding a food item removes it from new customer orders. Past orders and their recorded prices are preserved.</p>
+   <p className="menu-admin-footnote">Showing the exact dishes listed on <strong>/#/order</strong> ({activeOrderItems.length} active &amp; shown, {hiddenOrderItems.length} hidden{mrpItems.length?`, plus ${mrpItems.length} counter-only MRP items under the status filter`:''}). Hiding a dish removes it from /#/order immediately while preserving past order history.</p>
   </section>
  </section>
 }

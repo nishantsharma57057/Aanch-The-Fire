@@ -37,9 +37,18 @@ function publicMenuItem(row){
 async function ensureMenuItems(DB){
  const count=await DB.prepare('SELECT COUNT(*) AS count FROM menu_items').first();
  if(Number(count?.count)>0){
-  const bothPlain=await DB.prepare("SELECT COUNT(*) AS count FROM menu_items WHERE id IN ('breakfast-plain-dosa','south-indian-plain-dosa')").first();
-  if(Number(bothPlain?.count)===2){
-   await DB.prepare("DELETE FROM menu_items WHERE id = 'breakfast-plain-dosa'").run();
+  const duplicatePairs=[
+   ['breakfast-plain-dosa','south-indian-plain-dosa'],
+   ['breakfast-idli-sambar','south-indian-idli-sambar'],
+   ['breakfast-sambhar-vada','south-indian-vada-sambhar'],
+   ['breakfast-sandwich-veg','soups-sandwiches-veg-sandwich'],
+   ['breakfast-grill-sandwich','soups-sandwiches-veg-grill-sandwich']
+  ];
+  for(const[dupId,keepId]of duplicatePairs){
+   const both=await DB.prepare('SELECT COUNT(*) AS count FROM menu_items WHERE id IN (?,?)').bind(dupId,keepId).first();
+   if(Number(both?.count)===2){
+    await DB.prepare('DELETE FROM menu_items WHERE id = ?').bind(dupId).run();
+   }
   }
   return;
  }
@@ -180,8 +189,8 @@ export async function api(request,env){
   const fallback=foodPhoto({name,category});
   const resolvedImage=await resolvePinterestImage(body.image);
   const item=normalizedMenuInput({...body,image:resolvedImage},fallback);
-  const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(name)=LOWER(?) AND category=? LIMIT 1').bind(item.name,item.category).first();
-  assert(!duplicate,'A food item with this name already exists in this group.',409);
+  const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(TRIM(name))=LOWER(TRIM(?)) LIMIT 1').bind(item.name).first();
+  assert(!duplicate,'A food item with this name already exists on the menu.',409);
   const id=random(),now=new Date().toISOString();
   await env.DB.prepare('INSERT INTO menu_items (id,name,category,price,price_label,image,description,variant_label,variants,is_active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
    .bind(id,item.name,item.category,item.price,item.priceLabel,item.image,item.description,item.variantLabel,JSON.stringify(item.variants),item.active,item.sortOrder,now,now).run();
@@ -201,8 +210,8 @@ export async function api(request,env){
   const body=await readBody(request);
   const resolvedImage=await resolvePinterestImage(body.image);
   const normalized=normalizedMenuInput({...body,image:resolvedImage},existing.image);
-  const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(name)=LOWER(?) AND category=? AND id<>? LIMIT 1').bind(normalized.name,normalized.category,id).first();
-  assert(!duplicate,'Another food item already uses this name in the selected group.',409);
+  const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(TRIM(name))=LOWER(TRIM(?)) AND id<>? LIMIT 1').bind(normalized.name,id).first();
+  assert(!duplicate,'Another food item already uses this name on the menu.',409);
   await env.DB.prepare('UPDATE menu_items SET name=?,category=?,price=?,price_label=?,image=?,description=?,variant_label=?,variants=?,is_active=?,sort_order=?,updated_at=? WHERE id=?')
    .bind(normalized.name,normalized.category,normalized.price,normalized.priceLabel,normalized.image,normalized.description,normalized.variantLabel,JSON.stringify(normalized.variants),normalized.active,normalized.sortOrder,new Date().toISOString(),id).run();
   const row=await env.DB.prepare('SELECT * FROM menu_items WHERE id=?').bind(id).first();
