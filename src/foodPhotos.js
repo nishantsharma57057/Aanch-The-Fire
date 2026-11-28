@@ -50,7 +50,8 @@ export function foodPhotoGroup(item) {
   if (/chinese/.test(category)) return { id: 'indo-chinese', label: 'Indo-Chinese Starters', image: commons('Veg manchurian recipe.jpg') };
   if (/tandoori/.test(category)) return { id: 'paneer-tikka', label: 'Tandoori Starters & Chaap', image: commons('Paneer Tikka in Food.jpg') };
   if (/north indian|handi/.test(category)) return { id: 'paneer-curries', label: 'Indian Curries', image: commons('Shahi Paneer.jpg') };
-  return { id: 'aanch-favourites', label: 'Aanch Favourites', image: '/images/feast.webp' };
+  const slug=category.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'aanch-favourites';
+  return { id: 'menu-group-'+slug, label: item?.category||'Aanch Favourites', image: '/images/feast.webp' };
 }
 
 export function foodPhoto(item) {
