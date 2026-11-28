@@ -13,4 +13,3 @@ CREATE TABLE IF NOT EXISTS menu_items (
  created_at TEXT NOT NULL,
  updated_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS menu_category_active ON menu_items(category,is_active,sort_order);
