@@ -117,10 +117,11 @@ export default function MenuManagement(){
   try{
    if(editingId)await c.api('/admin/menu-items/'+encodeURIComponent(editingId),payload);
    else await c.api('/admin/menu-items',payload);
+   const successMessage=editingId?'Food item updated successfully.':'Food item added to the menu.';
    await load({quiet:true});
    await c.refreshMenu();
-   setNotice(editingId?'Food item updated successfully.':'Food item added to the menu.');
    resetForm();
+   setNotice(successMessage);
   }catch(e){setError(e.message)}
   finally{setSaving(false)}
  }
