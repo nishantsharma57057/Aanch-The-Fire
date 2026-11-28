@@ -82,9 +82,10 @@ export default function MenuManagement(){
  }
  function startEdit(item){
   setEditingId(item.id);
-  setForm({name:item.name,category:item.category,price:typeof item.price==='number'?String(item.price):'',priceType:typeof item.price==='number'?'fixed':'mrp',image:item.image||'',description:item.description||'',variantLabel:item.variantLabel||'',variantsText:(item.variants||[]).join(', '),active:item.active!==false,sortOrder:item.sortOrder||0});
+  const knownVariantLabel=labels.slice(0,-1).includes(item.variantLabel||'');
+  setForm({name:item.name,category:item.category,price:typeof item.price==='number'?String(item.price):'',priceType:typeof item.price==='number'?'fixed':'mrp',image:item.image||'',description:item.description||'',variantLabel:knownVariantLabel?(item.variantLabel||''):(item.variantLabel?'Other':''),variantsText:(item.variants||[]).join(', '),active:item.active!==false,sortOrder:item.sortOrder||0});
   setCustomGroup(!groups.includes(item.category));
-  setOtherVariant(labels.includes(item.variantLabel)?'':item.variantLabel||'');
+  setOtherVariant(knownVariantLabel?'':item.variantLabel||'');
   setError('');setNotice('');setFormOpen(true);
   document.getElementById('menu-item-form')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
