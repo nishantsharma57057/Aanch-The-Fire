@@ -5,7 +5,7 @@ import {categories as starterGroups,itemId} from './menu';
 import {foodPhoto,foodPhotoFallback} from './foodPhotos';
 import './menu-management.css';
 
-const blank=()=>({name:'',category:starterGroups[0]||'Breakfast',price:'',image:'',description:'',variantLabel:'',variantsText:'',active:true,sortOrder:0});
+const blank=()=>({name:'',category:starterGroups[0]||'Breakfast',price:'',priceType:'fixed',image:'',description:'',variantLabel:'',variantsText:'',active:true,sortOrder:0});
 const labels=['','Flavour','Type','Preparation','Gravy','Size','Combo','Other'];
 
 function imageToWebp(file){
@@ -35,7 +35,7 @@ function imageToWebp(file){
 }
 
 function PhotoPreview({item,className=''}) {
- return <div className={'menu-item-photo '+className}><img src={foodPhoto(item||{})} alt={(item?.name||'Food item')+' photo'} loading="lazy" onError={e=>{const fallback=foodPhotoFallback(item);if(e.currentTarget.src!==fallback)e.currentTarget.src=fallback}}/></div>;
+ return <div className={'menu-item-photo '+className}><img src={foodPhoto(item||{})} alt={(item?.name||'Food item')+' photo'} loading="lazy" onError={e=>{const fallback=foodPhotoFallback(item);if(e.currentTarget.getAttribute('src')!==fallback)e.currentTarget.src=fallback}}/></div>;
 }
 
 export default function MenuManagement(){
@@ -82,7 +82,7 @@ export default function MenuManagement(){
  }
  function startEdit(item){
   setEditingId(item.id);
-  setForm({name:item.name,category:item.category,price:typeof item.price==='number'?String(item.price):'',image:item.image||'',description:item.description||'',variantLabel:item.variantLabel||'',variantsText:(item.variants||[]).join(', '),active:item.active!==false,sortOrder:item.sortOrder||0});
+  setForm({name:item.name,category:item.category,price:typeof item.price==='number'?String(item.price):'',priceType:typeof item.price==='number'?'fixed':'mrp',image:item.image||'',description:item.description||'',variantLabel:item.variantLabel||'',variantsText:(item.variants||[]).join(', '),active:item.active!==false,sortOrder:item.sortOrder||0});
   setCustomGroup(!groups.includes(item.category));
   setOtherVariant(labels.includes(item.variantLabel)?'':item.variantLabel||'');
   setError('');setNotice('');setFormOpen(true);
@@ -104,16 +104,16 @@ export default function MenuManagement(){
  async function save(e){
   e.preventDefault();if(saving||imageBusy)return;
   const category=customGroup?form.category.trim():form.category;
-  const price=Number(form.price);
+  const price=form.priceType==='mrp'?null:Number(form.price);
   if(form.name.trim().length<2){setError('Enter a food item name.');return}
   if(!category||category.length<2){setError('Choose or enter a food group.');return}
-  if(!Number.isSafeInteger(price)||price<0||price>100000){setError('Enter a valid price in rupees.');return}
+  if(form.priceType!=='mrp'&&(!Number.isSafeInteger(price)||price<0||price>100000)){setError('Enter a valid price in rupees.');return}
   const variantLabel=form.variantLabel==='Other'?otherVariant.trim():form.variantLabel;
   const variants=form.variantsText.split(',').map(v=>v.trim()).filter(Boolean);
   if(variants.length&&!variantLabel){setError('Choose the dropdown label, such as Flavour or Type.');return}
   if(new Set(variants.map(v=>v.toLowerCase())).size!==variants.length){setError('Remove duplicate type/flavour options.');return}
   setSaving(true);setError('');setNotice('');
-  const payload={name:form.name.trim(),category,price,image:form.image||foodPhoto({name:form.name,category}),description:form.description.trim(),variantLabel,variants,active:form.active,sortOrder:Number(form.sortOrder)||0};
+  const payload={name:form.name.trim(),category,price:form.priceType==='mrp'?'':price,image:form.image||foodPhoto({name:form.name,category}),description:form.description.trim(),variantLabel,variants,active:form.active,sortOrder:Number(form.sortOrder)||0};
   try{
    if(editingId)await c.api('/admin/menu-items/'+encodeURIComponent(editingId),payload);
    else await c.api('/admin/menu-items',payload);
@@ -155,7 +155,8 @@ export default function MenuManagement(){
      <label>Group / category <span>*</span>
       {!customGroup?<select value={form.category} onChange={e=>{if(e.target.value==='__new__'){setCustomGroup(true);setField('category','')}else setField('category',e.target.value)}}>{groups.map(g=><option key={g} value={g}>{g}</option>)}<option value="__new__">+ Create new group…</option></select>:<div className="menu-custom-group"><input autoFocus value={form.category} onChange={e=>setField('category',e.target.value)} placeholder="Enter new group name"/><button type="button" onClick={()=>{setCustomGroup(false);setField('category',groups[0]||'')}}>Choose existing</button></div>}
      </label>
-     <label>Price (₹) <span>*</span><input type="number" min="0" max="100000" step="1" required value={form.price} onChange={e=>setField('price',e.target.value)} placeholder="e.g. 150"/></label>
+     <label>Price type<select value={form.priceType} onChange={e=>setField('priceType',e.target.value)}><option value="fixed">Fixed price</option><option value="mrp">MRP / pay at counter</option></select></label>
+     <label>Price (₹) {form.priceType==='fixed'&&<span>*</span>}<input type="number" min="0" max="100000" step="1" required={form.priceType==='fixed'} disabled={form.priceType==='mrp'} value={form.price} onChange={e=>setField('price',e.target.value)} placeholder={form.priceType==='mrp'?'MRP selected':'e.g. 150'}/></label>
      <label>Dropdown type / flavour <small>(optional)</small><select value={form.variantLabel} onChange={e=>setField('variantLabel',e.target.value)}>{labels.map(l=><option key={l} value={l}>{l||'No dropdown'}</option>)}</select></label>
      {form.variantLabel==='Other'&&<label>Custom dropdown label<input value={otherVariant} onChange={e=>setOtherVariant(e.target.value)} placeholder="e.g. Spice level"/></label>}
      <label className="menu-form-wide">Options <small>(comma separated; shown as a customer dropdown)</small><input value={form.variantsText} onChange={e=>setField('variantsText',e.target.value)} placeholder="e.g. Regular, Masala, Paneer"/></label>
