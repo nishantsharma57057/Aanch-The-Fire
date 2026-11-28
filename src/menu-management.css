@@ -83,3 +83,5 @@
  .menu-admin-search{grid-column:1/-1}
  .menu-editor-heading h2,.menu-items-manager-heading h2{font-size:25px}
 }
+
+.menu-item-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
