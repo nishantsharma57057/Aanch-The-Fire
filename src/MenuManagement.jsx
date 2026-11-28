@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {Plus,Search,Pencil,Trash2,RotateCcw,ImagePlus,Save,X,Utensils,CheckCircle2,AlertCircle,Eye,EyeOff} from 'lucide-react';
 import {useCommerce,inr} from './Commerce';
 import {categories as starterGroups,itemId} from './menu';
-import {foodPhoto,foodPhotoFallback} from './foodPhotos';
+import {foodPhoto,foodPhotoFallback,pinterestSearchUrl} from './foodPhotos';
 import './menu-management.css';
 
 const blank=()=>({name:'',category:starterGroups[0]||'Breakfast',price:'',priceType:'fixed',image:'',description:'',variantLabel:'',variantsText:'',active:true,sortOrder:0});
@@ -171,6 +171,7 @@ export default function MenuManagement(){
       <p>Upload a dish photograph or paste a direct image URL. The image is compressed before saving.</p>
       <label className="menu-file-button"><ImagePlus size={16}/>{imageBusy?'Preparing image…':'Upload image'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={imageBusy} onChange={e=>{handleImage(e.target.files?.[0]);e.target.value=''}}/></label>
       <label className="menu-image-url">Or image URL<input value={form.image.startsWith('data:')||form.image.startsWith('sprite:')?'':form.image} onChange={e=>setField('image',e.target.value)} placeholder="https://…"/></label>
+      <a className="menu-suggest-photo" href={pinterestSearchUrl({name:form.name||'Indian food'})} target="_blank" rel="noopener noreferrer">Find this dish on Pinterest ↗</a>
       <button type="button" className="menu-suggest-photo" onClick={useSuggestedImage}>Use suggested group photo</button>
       {form.image&&<button type="button" className="menu-suggest-photo" onClick={()=>setField('image','')}>Clear custom image</button>}
      </div>
