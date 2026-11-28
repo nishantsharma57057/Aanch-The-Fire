@@ -18,7 +18,7 @@ export function createApp(env, {staticDir = resolve('dist/client')} = {}) {
     try { await env.DB.prepare('SELECT COUNT(*) AS count FROM bookings').first(); res.json({ok: true}); }
     catch { res.status(503).json({ok: false}); }
   });
-  app.use('/api', express.raw({type: () => true, limit: '25kb'}));
+  app.use('/api', express.raw({type: () => true, limit: '3mb'}));
   app.use('/api', async (req, res) => {
     try {
       const headers = new Headers();
