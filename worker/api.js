@@ -2,7 +2,7 @@ import {notificationFeed} from './notifications.js';
 import {adminAuthRoute,adminSessionState,hasAdminSession} from './admin-auth.js';
 import {validPoint,distanceKm,eligiblePoint,DELIVERY_RADIUS_KM} from '../shared/delivery.js';
 import {menu,itemId,variantsFor} from '../src/menu.js';
-const catalog=new Map(menu.map(i=>[itemId(i),i]));
+import {foodPhoto} from '../src/foodPhotos.js';
 const json=(value,status=200,headers={})=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json;charset=UTF-8','Cache-Control':'private, no-store',...headers}});
 class InputError extends Error {constructor(message,status=400){super(message);this.status=status}}
 const assert=(test,message,status=400)=>{if(!test)throw new InputError(message,status)};
@@ -21,11 +21,91 @@ export function validateDetails(raw){
  assert(Number.isInteger(d.guests)&&d.guests>=1&&d.guests<=500,'Choose between 1 and 500 guests.');
  return d;
 }
-export function validateItems(raw){
- assert(Array.isArray(raw)&&raw.length>0&&raw.length<=40,'Your cart needs between 1 and 40 items.');const seen=new Set();let count=0;
- const items=raw.map(line=>{assert(line&&typeof line==='object','Invalid cart item.');const item=catalog.get(line.id);assert(item&&typeof item.price==='number','An item is unavailable for pre-order. Please update your cart.');const quantity=Number(line.quantity);assert(Number.isInteger(quantity)&&quantity>=1&&quantity<=20,'Item quantities must be between 1 and 20.');const options=variantsFor(item);const variant=clean(line.variant,160);assert(options.length?options.includes(variant):!variant,'Please select a valid item option.');const key=line.id+'|'+variant;assert(!seen.has(key),'Duplicate cart items. Please refresh your cart.');seen.add(key);count+=quantity;return {id:line.id,name:item.name,category:item.category,price:item.price,quantity,variant}});
- assert(count<=200,'For larger food orders, please call the restaurant.');return {items,subtotal:items.reduce((sum,i)=>sum+i.price*i.quantity,0)};
+function parseVariants(value){
+ try { const parsed=Array.isArray(value)?value:JSON.parse(value||'[]'); return Array.isArray(parsed)?parsed.filter(v=>typeof v==='string'&&v.trim()).slice(0,12):[]; }
+ catch { return []; }
 }
+function publicMenuItem(row){
+ return {
+  id:row.id,name:row.name,category:row.category,
+  price:row.price===null||row.price===undefined?(row.price_label||'MRP'):Number(row.price),
+  image:row.image,description:row.description||'',
+  variantLabel:row.variant_label||'',variants:parseVariants(row.variants),
+  active:Number(row.is_active)!==0,sortOrder:Number(row.sort_order)||0
+ };
+}
+async function ensureMenuItems(DB){
+ const count=await DB.prepare('SELECT COUNT(*) AS count FROM menu_items').first();
+ if(Number(count?.count)>0)return;
+ const now=new Date().toISOString();
+ const rows=menu.map((item,index)=>{
+  const options=variantsFor(item);
+  const variantLabel=item.name==='Junglee Combo — any one'?'Combo':item.name.includes('Dry / Gravy')?'Preparation':options.length?'Gravy':'';
+  const price=typeof item.price==='number'?item.price:null;
+  const priceLabel=price===null?String(item.price||'MRP'):'';
+  return DB.prepare('INSERT OR IGNORE INTO menu_items (id,name,category,price,price_label,image,description,variant_label,variants,is_active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?)')
+   .bind(itemId(item),item.name,item.category,price,priceLabel,foodPhoto(item),'',variantLabel,JSON.stringify(options),index,now,now);
+ });
+ if(rows.length)await DB.batch(rows);
+}
+async function loadMenuItems(DB,{includeInactive=false}={}){
+ await ensureMenuItems(DB);
+ const query=includeInactive
+  ?'SELECT * FROM menu_items ORDER BY sort_order ASC,category ASC,name ASC'
+  :'SELECT * FROM menu_items WHERE is_active = 1 ORDER BY sort_order ASC,category ASC,name ASC';
+ const result=await DB.prepare(query).all();
+ return result.results.map(publicMenuItem);
+}
+function cleanMenuImage(value,fallback){
+ const image=typeof value==='string'?value.trim():'';
+ if(!image)return fallback;
+ assert(image.length<=2100000,'Food image is too large. Use a smaller image (under 1.5 MB).');
+ if(image.startsWith('data:')){
+  assert(/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(image),'Upload a valid JPG, PNG or WebP image.');
+  return image;
+ }
+ assert(image.startsWith('sprite:')||/^https?:\/\//i.test(image)||image.startsWith('/images/'),'Use an uploaded image, image URL or an Aanch photo.');
+ return image;
+}
+function normalizedMenuInput(body,fallbackImage){
+ const name=clean(body.name,120),category=clean(body.category,100);
+ assert(name.length>=2,'Enter a food item name.');
+ assert(category.length>=2,'Choose a group for this food item.');
+ const rawPrice=body.price;
+ const price=rawPrice===''||rawPrice===null||rawPrice===undefined?null:Number(rawPrice);
+ const priceLabel=price===null?'MRP':'';
+ assert(price===null||Number.isSafeInteger(price)&&price>=0&&price<=100000,'Enter a valid price in rupees.');
+ const variantLabel=clean(body.variantLabel,40);
+ const variants=Array.isArray(body.variants)?body.variants.map(v=>clean(v,80)).filter(Boolean).slice(0,12):[];
+ assert(variants.length===0||variantLabel.length>0,'Choose a type or flavour label for the dropdown.');
+ assert(new Set(variants).size===variants.length,'Remove duplicate flavour/type options.');
+ const description=clean(body.description,1000);
+ const active=body.active===false?0:1;
+ const sortOrder=Number.isInteger(Number(body.sortOrder))&&Number(body.sortOrder)>=0?Number(body.sortOrder):0;
+ return {name,category,price,priceLabel,image:cleanMenuImage(body.image,fallbackImage),description,variantLabel,variants,active,sortOrder};
+}
+export async function validateItems(raw,DB){
+ assert(Array.isArray(raw)&&raw.length>0&&raw.length<=40,'Your cart needs between 1 and 40 items.');
+ const catalog=new Map((await loadMenuItems(DB)).map(item=>[item.id,item]));
+ const seen=new Set();let count=0;
+ const items=raw.map(line=>{
+  assert(line&&typeof line==='object','Invalid cart item.');
+  const item=catalog.get(line.id);
+  assert(item&&typeof item.price==='number','An item is unavailable for pre-order. Please update your cart.');
+  const quantity=Number(line.quantity);
+  assert(Number.isInteger(quantity)&&quantity>=1&&quantity<=20,'Item quantities must be between 1 and 20.');
+  const options=variantsFor(item);
+  const variant=clean(line.variant,160);
+  assert(options.length?options.includes(variant):!variant,'Please select a valid item option.');
+  const key=line.id+'|'+variant;
+  assert(!seen.has(key),'Duplicate cart items. Please refresh your cart.');
+  seen.add(key);count+=quantity;
+  return {id:line.id,name:item.name,category:item.category,price:item.price,quantity,variant,variantLabel:item.variantLabel||'',image:item.image};
+ });
+ assert(count<=200,'For larger food orders, please call the restaurant.');
+ return {items,subtotal:items.reduce((sum,i)=>sum+i.price*i.quantity,0)};
+}
+
 const keyValid=k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(k);
 async function verifyRazorpayPayment(env,body,expectedAmount){
  assert(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET,'Online payments are not configured.',503);
@@ -44,7 +124,7 @@ async function verifyRazorpayPayment(env,body,expectedAmount){
  if(expectedAmount!==undefined)assert(payment.amount===Math.round(expectedAmount*100),'Paid amount does not match the order total.',400);
  return {orderId,paymentId,amount:payment.amount,currency:payment.currency};
 }
-async function readBody(request){assert((request.headers.get('content-type')||'').includes('application/json'),'JSON request required.',415);const text=await request.text();assert(text.length<=24000,'Request is too large.',413);try{const parsed=JSON.parse(text);assert(parsed&&typeof parsed==='object'&&!Array.isArray(parsed),'Invalid request body.');return parsed}catch{throw new InputError('Invalid request body.')}}
+async function readBody(request){assert((request.headers.get('content-type')||'').includes('application/json'),'JSON request required.',415);const text=await request.text();assert(new TextEncoder().encode(text).byteLength<=2400000,'Request is too large.',413);try{const parsed=JSON.parse(text);assert(parsed&&typeof parsed==='object'&&!Array.isArray(parsed),'Invalid request body.');return parsed}catch{throw new InputError('Invalid request body.')}}
 async function ownerFor(request){const platformId=request.headers.get('oai-authenticated-user-id');if(platformId)return 'user:'+await hash(platformId);const match=(request.headers.get('cookie')||'').match(/(?:^|;\s*)aanch_session=([a-f0-9]{64})(?:;|$)/);return match?'guest:'+await hash(match[1]):null;}
 function publicBooking(row,order){return {id:row.id,reference:row.reference,...JSON.parse(row.details),status:row.status,createdAt:row.created_at,order:order?{id:order.id,items:JSON.parse(order.items),subtotal:order.subtotal,notes:order.notes,status:order.status,createdAt:order.created_at}:null}}
 export async function api(request,env){
@@ -58,10 +138,53 @@ export async function api(request,env){
  const authResponse=await adminAuthRoute(request,env);if(authResponse)return authResponse;
  const owner=await ownerFor(request);assert(owner||(path.startsWith('/api/admin/')&&await hasAdminSession(request,env)),'Please reload the page to start your booking session.',401);
 
+ if(path==='/api/menu'&&method==='GET'){
+  const items=await loadMenuItems(env.DB);
+  return json({items});
+ }
+ if(path==='/api/admin/menu-items'&&method==='GET'){
+  assert(await hasAdminSession(request,env),'Restaurant management access is required.',403);
+  const items=await loadMenuItems(env.DB,{includeInactive:true});
+  return json({items});
+ }
+ if(path==='/api/admin/menu-items'&&method==='POST'){
+  assert(await hasAdminSession(request,env),'Restaurant management access is required.',403);
+  const body=await readBody(request);
+  const category=clean(body.category,100),name=clean(body.name,120);
+  const fallback=foodPhoto({name,category});
+  const item=normalizedMenuInput(body,fallback);
+  const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(name)=LOWER(?) AND category=? LIMIT 1').bind(item.name,item.category).first();
+  assert(!duplicate,'A food item with this name already exists in this group.',409);
+  const id=random(),now=new Date().toISOString();
+  await env.DB.prepare('INSERT INTO menu_items (id,name,category,price,price_label,image,description,variant_label,variants,is_active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .bind(id,item.name,item.category,item.price,item.priceLabel,item.image,item.description,item.variantLabel,JSON.stringify(item.variants),item.active,item.sortOrder,now,now).run();
+  const row=await env.DB.prepare('SELECT * FROM menu_items WHERE id=?').bind(id).first();
+  return json({item:publicMenuItem(row)},201);
+ }
+ const menuItemRoute=path.match(/^\/api\/admin\/menu-items\/([a-z0-9_-]{1,100})(\/delete)?$/i);
+ if(menuItemRoute&&method==='POST'){
+  assert(await hasAdminSession(request,env),'Restaurant management access is required.',403);
+  const id=menuItemRoute[1];
+  const existing=await env.DB.prepare('SELECT * FROM menu_items WHERE id=?').bind(id).first();
+  assert(existing,'Food item not found.',404);
+  if(menuItemRoute[2]==='/delete'){
+   await env.DB.prepare('UPDATE menu_items SET is_active=0,updated_at=? WHERE id=?').bind(new Date().toISOString(),id).run();
+   return json({deleted:true,id});
+  }
+  const body=await readBody(request);
+  const normalized=normalizedMenuInput(body,existing.image);
+  const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(name)=LOWER(?) AND category=? AND id<>? LIMIT 1').bind(normalized.name,normalized.category,id).first();
+  assert(!duplicate,'Another food item already uses this name in the selected group.',409);
+  await env.DB.prepare('UPDATE menu_items SET name=?,category=?,price=?,price_label=?,image=?,description=?,variant_label=?,variants=?,is_active=?,sort_order=?,updated_at=? WHERE id=?')
+   .bind(normalized.name,normalized.category,normalized.price,normalized.priceLabel,normalized.image,normalized.description,normalized.variantLabel,JSON.stringify(normalized.variants),normalized.active,normalized.sortOrder,new Date().toISOString(),id).run();
+  const row=await env.DB.prepare('SELECT * FROM menu_items WHERE id=?').bind(id).first();
+  return json({item:publicMenuItem(row)});
+ }
+
  // Razorpay Standard Checkout. Amount is always recalculated from the server-side menu.
  if(path==='/api/create-order'&&method==='POST'){
   assert(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET,'Online payments are not configured.',503);
-  const body=await readBody(request);const checked=validateItems(body.items);
+  const body=await readBody(request);const checked=await validateItems(body.items,env.DB);
   const amount=Math.round(checked.subtotal*100);assert(Number.isSafeInteger(amount)&&amount>=100,'Minimum payment amount is ₹1.00.');
   const receipt='aanch_'+random().slice(0,24);
   let gateway;
@@ -109,7 +232,7 @@ export async function api(request,env){
    d.deliveryPin={lat:body.deliveryPin.lat,lng:body.deliveryPin.lng};d.restaurantPin=restaurant;d.distanceKm=Math.round(distanceKm(restaurant,d.deliveryPin)*1000)/1000;
 }else{d.address='';d.pincode='';d.landmark='';}
   assert(body.agreed===true,'Please accept restaurant confirmation of availability and final charges.');
-  const checked=validateItems(body.items);const paid=await verifyRazorpayPayment(env,body.payment,checked.subtotal);d.payment='paid_online';d.razorpayOrderId=paid.orderId;d.razorpayPaymentId=paid.paymentId;const recent=await env.DB.prepare('SELECT COUNT(*) AS count FROM food_orders WHERE owner = ? AND created_at > ?').bind(owner,new Date(Date.now()-3600000).toISOString()).first();assert(recent.count<15,'Too many requests. Please contact the restaurant.',429);
+  const checked=await validateItems(body.items,env.DB);const paid=await verifyRazorpayPayment(env,body.payment,checked.subtotal);d.payment='paid_online';d.razorpayOrderId=paid.orderId;d.razorpayPaymentId=paid.paymentId;const recent=await env.DB.prepare('SELECT COUNT(*) AS count FROM food_orders WHERE owner = ? AND created_at > ?').bind(owner,new Date(Date.now()-3600000).toISOString()).first();assert(recent.count<15,'Too many requests. Please contact the restaurant.',429);
   const id=random(),now=new Date().toISOString();await env.DB.prepare("INSERT OR IGNORE INTO food_orders (id,reference,owner,request_key,details,items,subtotal,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'requested',?,?)").bind(id,'FOOD-'+id.slice(0,12).toUpperCase(),owner,body.requestKey,JSON.stringify(d),JSON.stringify(checked.items),checked.subtotal,now,now).run();
   const row=await env.DB.prepare('SELECT * FROM food_orders WHERE owner = ? AND request_key = ?').bind(owner,body.requestKey).first();return json({order:foodPublic(row)},201);
  }
@@ -169,7 +292,7 @@ export async function api(request,env){
   if(method==='POST'&&match[2]==='order'){
    const body=await readBody(request);assert(keyValid(body.requestKey),'Invalid request reference.');assert(['requested','confirmed'].includes(row.status),'This booking is no longer accepting pre-orders.',409);
    const old=await env.DB.prepare('SELECT * FROM orders WHERE booking_id = ? AND owner = ?').bind(row.id,owner).first();if(old){assert(old.request_key===body.requestKey,'This booking already has a pre-order. View it in My bookings.',409);return json({booking:publicBooking(row,old)})}
-   const checked=validateItems(body.items);const notes=clean(body.notes,500);const id=random();const now=new Date().toISOString();
+   const checked=await validateItems(body.items,env.DB);const notes=clean(body.notes,500);const id=random();const now=new Date().toISOString();
    await env.DB.prepare("INSERT OR IGNORE INTO orders (id,booking_id,owner,request_key,items,subtotal,notes,status,created_at) SELECT ?,?,?,?,?,?,?,'requested',? WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ? AND owner = ? AND status IN ('requested','confirmed'))").bind(id,row.id,owner,body.requestKey,JSON.stringify(checked.items),checked.subtotal,notes,now,row.id,owner).run();
    const order=await env.DB.prepare('SELECT * FROM orders WHERE booking_id = ? AND owner = ?').bind(row.id,owner).first();assert(order&&order.request_key===body.requestKey,'This booking was updated. Please view My bookings.',409);return json({booking:publicBooking(row,order)},201);
   }
