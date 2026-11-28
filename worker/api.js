@@ -36,7 +36,13 @@ function publicMenuItem(row){
 }
 async function ensureMenuItems(DB){
  const count=await DB.prepare('SELECT COUNT(*) AS count FROM menu_items').first();
- if(Number(count?.count)>0)return;
+ if(Number(count?.count)>0){
+  const bothPlain=await DB.prepare("SELECT COUNT(*) AS count FROM menu_items WHERE id IN ('breakfast-plain-dosa','south-indian-plain-dosa')").first();
+  if(Number(bothPlain?.count)===2){
+   await DB.prepare("DELETE FROM menu_items WHERE id = 'breakfast-plain-dosa'").run();
+  }
+  return;
+ }
  const now=new Date().toISOString();
  const rows=menu.map((item,index)=>{
   const options=variantsFor(item);
@@ -64,7 +70,27 @@ function cleanMenuImage(value,fallback){
   assert(/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(image),'Upload a valid JPG, PNG or WebP image.');
   return image;
  }
- assert(/^https?:\/\//i.test(image)||image.startsWith('/images/'),'Use an uploaded image, image URL or an Aanch photo.');
+ assert(/^https?:\/\//i.test(image)||image.startsWith('/images/')||image.startsWith('/assets/'),'Use an uploaded image, image URL, Pinterest pin link or an Aanch photo.');
+ return image;
+}
+async function resolvePinterestImage(rawImage){
+ const image=typeof rawImage==='string'?rawImage.trim():'';
+ if(!/^https?:\/\//i.test(image))return image;
+ let parsed;
+ try{parsed=new URL(image)}catch{return image}
+ const host=parsed.hostname.toLowerCase();
+ if(!((host==='pinterest.com'||host.endsWith('.pinterest.com'))&&/^\/pin\/[a-z0-9_-]+/i.test(parsed.pathname)))return image;
+ try{
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),6000);
+  const res=await fetch(parsed.toString(),{signal:ctrl.signal,headers:{'User-Agent':'Mozilla/5.0 (compatible; AanchMenu/1.0)'}});
+  clearTimeout(timer);
+  if(!res.ok)return image;
+  const html=await res.text();
+  const match=html.match(/property=["']og:image["'][^>]*content=["'](https:\/\/i\.pinimg\.com\/[^"']+)["']/i)
+   ||html.match(/content=["'](https:\/\/i\.pinimg\.com\/[^"']+)["'][^>]*property=["']og:image["']/i);
+  if(match?.[1])return match[1].split('?')[0];
+ }catch{}
  return image;
 }
 function normalizedMenuInput(body,fallbackImage){
@@ -152,7 +178,8 @@ export async function api(request,env){
   const body=await readBody(request);
   const category=clean(body.category,100),name=clean(body.name,120);
   const fallback=foodPhoto({name,category});
-  const item=normalizedMenuInput(body,fallback);
+  const resolvedImage=await resolvePinterestImage(body.image);
+  const item=normalizedMenuInput({...body,image:resolvedImage},fallback);
   const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(name)=LOWER(?) AND category=? LIMIT 1').bind(item.name,item.category).first();
   assert(!duplicate,'A food item with this name already exists in this group.',409);
   const id=random(),now=new Date().toISOString();
@@ -172,7 +199,8 @@ export async function api(request,env){
    return json({deleted:true,id});
   }
   const body=await readBody(request);
-  const normalized=normalizedMenuInput(body,existing.image);
+  const resolvedImage=await resolvePinterestImage(body.image);
+  const normalized=normalizedMenuInput({...body,image:resolvedImage},existing.image);
   const duplicate=await env.DB.prepare('SELECT id FROM menu_items WHERE LOWER(name)=LOWER(?) AND category=? AND id<>? LIMIT 1').bind(normalized.name,normalized.category,id).first();
   assert(!duplicate,'Another food item already uses this name in the selected group.',409);
   await env.DB.prepare('UPDATE menu_items SET name=?,category=?,price=?,price_label=?,image=?,description=?,variant_label=?,variants=?,is_active=?,sort_order=?,updated_at=? WHERE id=?')

@@ -168,9 +168,9 @@ export default function MenuManagement(){
      <div className="menu-image-preview">{form.image?<PhotoPreview item={{...form}}/>:<PhotoPreview item={{name:form.name,category:form.category}}/>}</div>
      <div className="menu-image-controls">
       <strong>Food image</strong>
-      <p>Upload a dish photograph or paste a direct image URL. The image is compressed before saving.</p>
+      <p>Upload a dish photograph or paste a direct image / Pinterest pin link. The image is optimised automatically.</p>
       <label className="menu-file-button"><ImagePlus size={16}/>{imageBusy?'Preparing image…':'Upload image'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={imageBusy} onChange={e=>{handleImage(e.target.files?.[0]);e.target.value=''}}/></label>
-      <label className="menu-image-url">Or image URL<input value={form.image.startsWith('data:')||form.image.startsWith('sprite:')?'':form.image} onChange={e=>setField('image',e.target.value)} placeholder="https://…"/></label>
+      <label className="menu-image-url">Or image / Pinterest link<input value={form.image.startsWith('data:')||form.image.startsWith('sprite:')?'':form.image} onChange={e=>setField('image',e.target.value)} placeholder="https://in.pinterest.com/pin/… or https://…"/></label>
       <a className="menu-suggest-photo" href={pinterestSearchUrl({name:form.name||'Indian food'})} target="_blank" rel="noopener noreferrer">Find this dish on Pinterest ↗</a>
       <button type="button" className="menu-suggest-photo" onClick={useSuggestedImage}>Use suggested group photo</button>
       {form.image&&<button type="button" className="menu-suggest-photo" onClick={()=>setField('image','')}>Clear custom image</button>}

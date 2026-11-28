@@ -58,19 +58,19 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;min-height:50px;l
   .online-dish-group-heading h3{font-size:24px}
   .online-group-count{font-size:9px;padding:5px 8px}
 }
-/* Premium editorial 4:3 dish photography frames on /#/order. */
+/* Premium editorial dish photography frames on /#/order. */
 .online-dishes article{gap:18px;align-items:flex-start}
 .online-dishes .dish-photo-link,
 .online-dishes .dish-type-art{
-  width:148px!important;
-  max-width:148px;
-  height:118px!important;
-  flex:0 0 148px;
-  border-radius:12px;
-  border:1px solid rgba(37,41,32,.11);
-  background:linear-gradient(120deg,#ebe5d6 25%,#f5f0e3 50%,#ebe5d6 75%);
+  width:138px!important;
+  max-width:138px;
+  height:128px!important;
+  flex:0 0 138px;
+  border-radius:14px;
+  border:1px solid rgba(37,41,32,.1);
+  background:linear-gradient(120deg,#ebe5d6 25%,#f7f3e8 50%,#ebe5d6 75%);
   background-size:200% 100%;
-  box-shadow:0 8px 22px rgba(37,41,32,.09),0 1px 2px rgba(37,41,32,.06);
+  box-shadow:0 10px 24px rgba(37,41,32,.1),0 2px 6px rgba(37,41,32,.05);
   cursor:default;
 }
 .online-dishes .dish-photo-link:before{content:none!important;display:none!important}
@@ -80,32 +80,110 @@ select:not([multiple]){appearance:none;-webkit-appearance:none;min-height:50px;l
   position:absolute;
   inset:0;
   pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,253,248,.06) 0%,rgba(25,22,16,0) 58%,rgba(25,22,16,.18) 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
-  border-radius:11px;
+  background:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);
+  border-radius:13px;
 }
 .online-dishes .dish-photo-link img{
   width:100%;
   height:100%;
   object-fit:cover;
   object-position:center;
-  filter:contrast(1.04) saturate(1.08);
+  filter:contrast(1.03) saturate(1.06);
   transition:transform .45s cubic-bezier(.22,1,.36,1),filter .3s ease;
 }
 .online-dishes article:hover .dish-photo-link img{
   transform:scale(1.06);
-  filter:contrast(1.06) saturate(1.12);
+  filter:contrast(1.05) saturate(1.1);
 }
 @media(max-width:1200px){
   .online-dishes .dish-photo-link,
-  .online-dishes .dish-type-art{width:144px!important;max-width:144px;height:114px!important;flex:0 0 144px}
+  .online-dishes .dish-type-art{width:134px!important;max-width:134px;height:124px!important;flex:0 0 134px}
 }
 @media(max-width:650px){
   .online-dishes article{gap:14px}
   .online-dishes .dish-photo-link,
-  .online-dishes .dish-type-art{width:118px!important;max-width:118px;height:102px!important;flex:0 0 118px;border-radius:10px}
+  .online-dishes .dish-type-art{width:116px!important;max-width:116px;height:112px!important;flex:0 0 116px;border-radius:12px}
 }
 @media(max-width:370px){
   .online-dishes .dish-photo-link,
-  .online-dishes .dish-type-art{width:100px!important;max-width:100px;height:90px!important;flex:0 0 100px}
+  .online-dishes .dish-type-art{width:100px!important;max-width:100px;height:98px!important;flex:0 0 100px}
 }
+/* Full-bleed /#/order hero thali framing with smooth left-side fade into var(--ink). */
+.online-hero{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1.02fr) minmax(0,1.18fr);
+  align-items:stretch;
+  background:var(--ink);
+  border-radius:24px;
+  overflow:hidden;
+}
+.online-hero>.online-hero-copy{
+  position:relative;
+  z-index:2;
+  align-self:center;
+  padding:42px 32px 42px 44px;
+}
+.online-hero-media{
+  position:relative;
+  margin:0 0 0 -48px;
+  padding:0;
+  min-height:360px;
+  height:100%;
+  overflow:hidden;
+  background:var(--ink);
+}
+.online-hero-media img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none!important;
+  object-fit:cover;
+  object-position:center 76%;
+  display:block;
+}
+.online-hero-media:before{
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(
+    90deg,
+    #252920 0%,
+    rgba(37,41,32,.95) 10%,
+    rgba(37,41,32,.72) 22%,
+    rgba(37,41,32,.32) 36%,
+    rgba(37,41,32,.08) 48%,
+    transparent 60%
+  );
+}
+@media(max-width:960px){
+  .online-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+  .online-hero>.online-hero-copy{padding:34px 20px 34px 32px}
+  .online-hero-media{min-height:320px;margin-left:-32px}
+}
+@media(max-width:650px){
+  .online-hero{grid-template-columns:1fr}
+  .online-hero>.online-hero-copy{padding:28px 24px 18px}
+  .online-hero-media{
+    margin-left:0;
+    min-height:240px;
+    height:240px;
+  }
+  .online-hero-media img{
+    object-position:center 72%;
+  }
+  .online-hero-media:before{
+    background:linear-gradient(
+      180deg,
+      #252920 0%,
+      rgba(37,41,32,.8) 16%,
+      rgba(37,41,32,.25) 36%,
+      transparent 58%
+    );
+  }
+}
+
