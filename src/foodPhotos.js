@@ -1,74 +1,357 @@
-// Shared representative food photographs for related menu dishes.
-// An admin-uploaded image on a menu item always takes precedence.
-const generatedPhotos = {
-  dosa: 'data:image/webp;base64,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',
-  paneerTikka: 'data:image/webp;base64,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',
-  paneerCurries: 'data:image/webp;base64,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',
-  noodles: 'data:image/webp;base64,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'
+// Dish-specific high-resolution food photography for Aanch The Fire.
+// An admin-uploaded custom image on a menu item always takes precedence over defaults.
+
+const STUDIO_PHOTOS = {
+  masalaDosa: '/images/dishes/masala-dosa.jpg',
+  paneerTikka: '/images/dishes/paneer-tikka.jpg',
+  shahiPaneer: '/images/dishes/shahi-paneer.jpg',
+  dalMakhani: '/images/dishes/dal-makhani.jpg',
+  hakkaNoodles: '/images/dishes/hakka-noodles.jpg',
+  royalThali: '/images/dishes/royal-thali.jpg',
 };
 
-const commons = filename =>
-  'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(filename) + '?width=720';
+const commons = (filename) =>
+  'https://commons.wikimedia.org/wiki/Special:FilePath/' +
+  encodeURIComponent(filename) +
+  '?width=800';
 
+// Exact dish-level photographs keyed by normalized dish name so every dish on /#/order
+// displays an accurate, distinct, high-resolution photograph.
+const dishPhotos = {
+  // Breakfast & South Indian — Dosas
+  'plain dosa': commons('Plain Dosa from North India.jpg'),
+  'masala dosa': STUDIO_PHOTOS.masalaDosa,
+  'butter masala dosa': commons('Masala dosa 01.jpg'),
+  'paneer dosa': commons('PANEER MASALA DOSA - Mini MADRAS 2026-05-03.jpg'),
+  'butter paneer dosa': commons('Paneer dosa at Marksmen, Hazratganj, Lucknow (2025-08-02).jpg'),
+  'paneer plain dosa': commons('Paneer Dosa- The Hyderabad Bandi style.jpg'),
+  'aanch special dosa': commons('PLAIN DOSA - Mini Madras 2026-03-13.jpg'),
+  'cheese dosa': commons('Cheese dosa.jpg'),
+  'paneer cheese dosa': commons('Special Cheese Dosa.jpg'),
+  'mysore plain dosa': commons('Mysore Masala Dosa 2026 01.jpg'),
+  'mysore masala dosa': commons('Mysore masala dosa in Mysuru, July 2013.jpg'),
+  'mysore paneer masala dosa': commons('Cheese mysore masala dosa.jpg'),
+
+  // Idli & Vada
+  'idli sambar': commons('Idli Sambar-Noida-UP-SP004.jpg'),
+  'sambhar vada': commons('Aesthetic Medu Vadai.jpg'),
+  'vada sambhar': commons('Uzhunnu vada.jpg'),
+
+  // Uttapam
+  'uttapam': commons('Uttapam dosa.jpg'),
+  'masala uttapam': commons('Mini Uttappam.jpg'),
+  'onion uttapam': commons('Onion Uttapam with butter.jpg'),
+  'mix uttapam': commons('Mixed Uttapam.jpg'),
+  'tomato uttapam': commons('Tomato uttapam.jpg'),
+  'paneer veg uttapam': commons('Onion Uttapam.jpg'),
+
+  // Classic Indian Breakfast
+  'upma': commons('Rava Upma.jpg'),
+  'dhokla': commons('Dhokla 6.jpg'),
+  'sprouts': commons('Sprouted Moong Salad.JPG'),
+  'poha': commons('Kanda Pohe.jpg'),
+  'bread butter': commons('Toast with butter and honeycomb - Auckland, New Zealand.jpg'),
+
+  // Sandwiches
+  'sandwich veg': commons('Vegetable Sandwich - Kolkata 2013-09-24 3218.JPG'),
+  'veg sandwich': commons('Vegetable Sandwich 2.jpg'),
+  'grill sandwich': commons('Grilled Cheese Sandwich on White Bread.jpg'),
+  'veg grill sandwich': commons('Grilled Cheese Sandwich on White Bread.jpg'),
+  'veg cheese sandwich': commons('Vegetable Sandwich - Kolkata 2013-09-24 3218.JPG'),
+  'veg cheese grill sandwich': commons('Grilled cheese sandwich with roasted tomato soup.jpg'),
+  'junglee sandwich': commons('Club-sandwich.jpg'),
+
+  // Tandoori & Sizzlers
+  'paneer tikka': STUDIO_PHOTOS.paneerTikka,
+  'aanch special paneer tikka': commons('Paneer tikka 1.jpg'),
+  'paneer achari tikka': commons('Panir Tikka Indian cheese grilled.jpg'),
+  'paneer tikka shashlik': commons('Paneer Shashlik Sizzler.jpg'),
+  'soya malai chaap': commons('Malaai chaap.jpg'),
+  'soya tandoori chaap': commons('Soya Chaap dish.jpg'),
+  'vegetable sizzlers': commons('Veg sizzlers.jpg'),
+  'chinese sizzlers': commons('Continental Sizzler 2 - Ganeshwaram, Noida - Uttar Pradesh.jpg'),
+
+  // North Indian — Signature Paneer Curries
+  'shahi paneer': STUDIO_PHOTOS.shahiPaneer,
+  'kadai paneer': commons('Kadai Paneer (15913018051).jpg'),
+  'matar paneer': commons('Matar-Paneer.JPG'),
+  'khoya paneer': commons('Malai Paneer.jpg'),
+  'matar methi malai': commons('Methi Malai Matar.jpg'),
+  'paneer bhurji': commons('Paneer Bhurji.jpg'),
+  'paneer butter masala': commons('Paneer Butter Masala 3.jpg'),
+  'paneer do pyaza': commons('Paneer Do-Pyaza.jpg'),
+  'paneer lababdar': commons('Paneer tikka lababdar.JPG'),
+  'paneer pasanda': commons('Panner Pasanda.JPG'),
+  'paneer makhani': commons('Paneer butter masala with tandoori roti, North India.jpg'),
+  'paneer methi malai': commons('Shahi Paneer & Butter Naan.jpg'),
+  'paneer khada masala': commons('Kadai paneer with garlic naan.jpg'),
+  'handi paneer': commons('Matar Paneer 2.jpg'),
+  'aanch special paneer angara': commons('Paneer Capsicum Bhurji.JPG'),
+
+  // North Indian — Dals & Rich Vegetable Curries
+  'kaju curry': commons('Kaju curry and Paratha.jpg'),
+  'malai kofta': commons('Malai Kofta Curry.jpg'),
+  'dal tadka': commons('Dal Tadka-Delhi.jpg'),
+  'handi dal tadka': commons('Double Tadka Dal.jpg'),
+  'dal makhani': STUDIO_PHOTOS.dalMakhani,
+  'handi dal makhani': commons('Dal Makhani along with Naan.jpg'),
+  'dal maharani': commons('Dal Makhani 01.jpg'),
+  'chana masala': commons('Chana Masala in Paulínia, 2023-10-16.jpg'),
+  'soya chaap gravy': commons('Soya Chaap with curry.jpg'),
+  'dum aloo': commons('Spicy aloo dum in West Bengal, India.jpg'),
+  'kashmiri dum aloo': commons('Dum Aloo Kashmiri.jpg'),
+  'mix veg': commons('Mix veg with garlic kulcha.jpg'),
+  'handi mix veg': commons('Mix veg.jpg'),
+  'sev bhaji': commons('Shev Bhaaji.JPG'),
+  'kadai mushroom masala': commons('Mushroom Butter Masala (15914329462).jpg'),
+  'matar mushroom': commons('Matar mushroom.jpg'),
+  'aloo jeera': commons('Jeera aloo.jpg'),
+  'aloo masala': commons('Aloo Gobi Masala - Mohali 2016-08-07 8551.JPG'),
+  'navratan curry': commons('Navratan Korma (Mughal Kitchen).JPG'),
+
+  // Handi Biryani
+  'handi biryani': commons('Vegetable Biryani IMG 001.jpg'),
+
+  // Chinese — Noodles, Fried Rice & Starters
+  'vegetable noodles': commons('Noodles with vegetable dish.jpg'),
+  'hakka noodles': STUDIO_PHOTOS.hakkaNoodles,
+  'singapuri noodles': commons('Singapore style noodles.jpg'),
+  'chilli garlic noodles': commons('Schezwan noodles.jpg'),
+  'spring roll': commons('Fried Spring Rolls (54538849838).jpg'),
+  'fried rice': commons('Malapascua, Vegetable fried rice, Philippines.jpg'),
+  'paneer fried rice': commons('Paneer fried rice...jpg'),
+  'crispy honey chilli potato': commons('Honey chilli potato 2.jpg'),
+  'chilli potato': commons('Honey Chilli potato.jpg'),
+  'chilli paneer dry / gravy': commons('Paneer Chilli, Bengaluru (2026) 02.jpg'),
+  'veg manchurian dry / gravy': commons('Veg manchurian Balls.jpg'),
+  'crispy corn potato': commons('Crispy chilli baby corn.....jpg'),
+  'chinese bhel': commons('Chinese Bhel.jpg'),
+  'chilli mushroom': commons('Neutaribokkeum (stir-fried oyster mushrooms).jpg'),
+
+  // Pizza & Continental
+  'french fries': commons('Truffle oil french fries (33024792848).jpg'),
+  'peri peri fries': commons('Fries (Peri Peri) 2026.jpg'),
+  'paneer 65': commons('Tofu Pakora.jpg'),
+  'red pasta': commons('Penne on plate with Arrabbiata 2025-02-12 04.jpg'),
+  'white pasta': commons('Creamy Cheese White Sauce Pasta.jpg'),
+  'mix sauce pasta': commons('White sauce Pasta with garlic bread.jpg'),
+  'peanut masala': commons('Peanut Salad.jpg'),
+  'crispy corn salt & pepper': commons('Food-Crispy-Baby-Corn.jpg'),
+  'margherita pizza': commons('Margherita pizza on plate.jpg'),
+  'onion pizza': commons('Spring onion pizza (2555984383).jpg'),
+  'onion capsicum pizza': commons('Vegetarian pizza.jpg'),
+  'onion capsicum tomato pizza': commons('Indian-style pizza (1).jpg'),
+  'vegetable pizza': commons('Vegetarian Pizza.jpg'),
+  'cheese burst pizza': commons('Four Cheese - Pizza 500 2023-11-10.jpg'),
+  'aanch special pizza': commons('Pizza quattro formaggi at restaurant, Chalk Farm Road, London.jpg'),
+  'paneer tikka pizza': commons('Tandoori Paneer Pizza from India.jpg'),
+  'farmer pizza': commons('Paneer Pizza 2.jpg'),
+
+  // Soups
+  'tomato soup': commons('Tomato soup - Bon Appétit.jpg'),
+  'manchow soup': commons('Veg Manchow Soup.jpg'),
+  'hot & sour soup': commons('Hot-and-Sour-Soup-Bowl.jpg'),
+  'sweet corn soup': commons('Corn cream soup.jpg'),
+
+  // Breads & Rice
+  'tandoori roti': commons('Tandoori-roti.jpg'),
+  'tandoori butter roti': commons('Tandoori-rotis.jpg'),
+  'tawa roti': commons('Chapati-1.jpg'),
+  'tawa butter roti': commons('Chapati 1.jpg'),
+  'sada naan': commons('Butter Naan Flatbread from North India.jpg'),
+  'butter naan': commons('Butter Naan 2.jpg'),
+  'lachcha paratha': commons('Lachha Tawa Paratha - The Indismart Hotel - Salt Lake City - Kolkata 2023-08-13 3318.jpg'),
+  'missi roti': commons('Missi Roti.jpg'),
+  'missi masala roti': commons('Tandoori Missi Roti with malai.JPG'),
+  'aloo paratha': commons('Aloo paratha served with daal, curd and achar.jpg'),
+  'pyaz paratha': commons('Onion Corriander Paratha.JPG'),
+  'paneer paratha': commons('Paratha with Dal & Vegetables.png'),
+  'stuffed naan': commons('Paneer Kulcha.jpg'),
+  'garlic naan': commons('Garlic Butter Naan Food by Ms Ujwala Kasambe DSCN1136 (3).jpg'),
+  'cheese naan': commons('Cheese naan and Garlic naan.jpg'),
+  'steam rice': commons('Steamed Basmati Rice.jpg'),
+  'jeera rice': commons('Jeera rice.jpg'),
+  'veg pulao': commons('Veg Pulao and Boondi Raitha.jpg'),
+  'navratan pulao': commons('Kashmiri Pulao (cropped).JPG'),
+  'paneer pulao': commons('Kaju Pulao.JPG'),
+
+  // Thalis & Meals
+  'deluxe thali': commons('North Indian Vegetarian Thali-MB51.jpg'),
+  'aanch special thali': STUDIO_PHOTOS.royalThali,
+  'junglee combo — any one': commons('North Indian veg thali.jpg'),
+  'combo raita add-on': commons('Boondi Raita.JPG'),
+  'pav bhaji': commons('Pav Bhaji from Bangalore.jpg'),
+  'extra pav': commons('Pav Bhaji at Home.JPG'),
+  'chhole bhature': commons('Chole Bhature 6.jpg'),
+  'extra bhature': commons('Chole Bhature 1.jpg'),
+
+  // Beverages & Shakes
+  'masala tea': commons('Masala Chai.JPG'),
+  'green tea': commons('Green Tea in Turkish Cup and Saucer 04.jpg'),
+  'hot coffee': commons('Cappuccino coffee in ceramic cup 02.jpg'),
+  'cold coffee': commons('Iced Coffee in Glass - Sunshine Coffee - Laramie Cafe (53838344552).jpg'),
+  'lemon iced tea': commons('Iced lemon tea - Rawlab Juice & Tea.jpg'),
+  'fresh lime soda': commons('Fresh Lime.JPG'),
+  'chhaach': commons('Masala Buttermilk.JPG'),
+  'lassi kesaria / masala': commons('Lassi with malai and barfi.jpg'),
+  'lassi mango / sweet / salt': commons('Mango Lassi .jpg'),
+  'oreo shake': commons('Oreo milkshake - Creperie Doux Sourire 2025-05-03.jpg'),
+  'vanilla shake': commons('Five Guys Milkshake.jpg'),
+  'chocolate shake': commons('Chocolate Milkshake (51513436940).jpg'),
+  'kesar pista shake': commons('Thandai high.jpg'),
+  'strawberry shake': commons('Strawberry Milkshake Whipped Cream.jpg'),
+  'butterscotch shake': commons('Oreo Thick Shake - Gujarat - SHAILI 018.jpg'),
+  'soft drink': commons('Iced lemon tea - Rawlab Juice & Tea.jpg'),
+  'mineral water': commons('Fresh Lime.JPG'),
+
+  // Desserts & Sides
+  'mango ice cream': commons('Mango gelato (9368461646).jpg'),
+  'vanilla ice cream': commons('Vanilla bean ice cream (3086700978).jpg'),
+  'pineapple ice cream': commons('Pineapple Dole Whip.jpg'),
+  'chocolate ice cream': commons('Vegan Double Chocolate Brownie Chunk Ice Cream (4869832969).jpg'),
+  'strawberry ice cream': commons('Strawberry ice cream.jpg'),
+  'kesar pista ice cream': commons('Pistachio ice cream with whipped mascarpone and pistachio biscotti.jpg'),
+  'butterscotch ice cream': commons('Butterscotch sundae.jpg'),
+  'choco chips ice cream': commons('Chocolate ice cream with chocolate chips.jpg'),
+  'american nuts ice cream': commons('Fresh fig ice cream with pistachio praline.jpg'),
+  'single sundae': commons('Strawberry Ice Cream Sundae (26853326174).jpg'),
+  'ice cream single scoop': commons('Creamy Ice cream.jpg'),
+  'plain curd': commons('Curd in a traditional Manipuri earthen pot.JPG'),
+  'mix veg raita': commons('Cucumber Raita.JPG'),
+  'pineapple raita': commons('Pineapple Raita.JPG'),
+  'boondi raita': commons('Boondi Raita.JPG'),
+  'fruits raita': commons('Cucumber and Tomato Raita.jpg'),
+  'gulab jamun (2 pcs)': commons('Two Gulab Jamun in a plate 01.jpg'),
+  'gulab jamun with ice cream': commons('Gulab jamun with Vanilla Ice cream.jpg'),
+  'green salad': commons('Kachumber Salad.JPG'),
+  'cucumber salad': commons('Asian Cucumber Salad.jpg'),
+  'masala papad': commons('Masala Papad 2.jpg'),
+  'roasted papad': commons('Stack of papadums.jpg'),
+  'fried papad': commons('Papad, deep fried.jpg'),
+};
+
+// Editorial culinary collections for organizing the /#/order menu cleanly.
 const photoGroups = [
-  { id: 'dosa', label: 'Dosa Varieties', match: /\bdosa\b/, image: generatedPhotos.dosa },
+  { id: 'dosa', label: 'Dosa Varieties', match: /\bdosa\b/, image: STUDIO_PHOTOS.masalaDosa },
   { id: 'uttapam', label: 'Uttapam Varieties', match: /\buttapam\b/, image: commons('Mixed Uttapam.jpg') },
-  { id: 'idli-vada', label: 'Idli & Vada', match: /\bidli\b|\bvada\b/, image: commons('Idli plate with sambar and coconut chutney.jpg') },
-  { id: 'dhokla', label: 'Dhokla', match: /\bdhokla\b/, image: commons('Dhokla Dhokla.jpg') },
-  { id: 'poha-upma', label: 'Poha & Upma', match: /\bpoha\b|\bupma\b|\bsprouts\b/, image: commons('Poha and toast.jpg') },
+  { id: 'idli-vada', label: 'Idli & Vada', match: /\bidli\b|\bvada\b/, image: commons('Idli Sambar-Noida-UP-SP004.jpg') },
+  { id: 'dhokla', label: 'Dhokla & Savouries', match: /\bdhokla\b/, image: commons('Dhokla 6.jpg') },
+  { id: 'poha-upma', label: 'Poha, Upma & Breakfast Bowls', match: /\bpoha\b|\bupma\b|\bsprouts\b/, image: commons('Kanda Pohe.jpg') },
 
-  { id: 'pizza', label: 'Pizza Varieties', match: /\bpizza\b/, image: commons('Vegetarian Pizza.jpg') },
-  { id: 'pasta', label: 'Pasta Varieties', match: /\bpasta\b/, image: '/images/snacks.webp' },
-  { id: 'noodles-rice', label: 'Chinese Noodles & Rice', match: /noodle|fried rice/, image: generatedPhotos.noodles },
-  { id: 'indo-chinese', label: 'Indo-Chinese Starters', match: /manchurian|chilli paneer|chilli potato|spring roll|chinese bhel|crispy corn|chilli mushroom|peanut masala/, image: commons('Veg manchurian recipe.jpg') },
-  { id: 'paneer-tikka', label: 'Tandoori Starters & Chaap', match: /paneer tikka|chaap|paneer 65|shashlik|sizzler/, image: generatedPhotos.paneerTikka },
-  { id: 'paneer-curries', label: 'Paneer Curries', match: /shahi paneer|kadai paneer|matar paneer|khoya paneer|paneer bhurji|paneer butter masala|paneer do pyaza|paneer lababdar|paneer pasanda|paneer makhani|paneer methi malai|paneer khada masala|handi paneer|special paneer angara/, image: generatedPhotos.paneerCurries },
-  { id: 'dal-curries', label: 'Dal Varieties', match: /\bdal\b/, image: '/images/paneer.webp' },
-  { id: 'vegetable-curries', label: 'Vegetable Curries', match: /kaju curry|malai kofta|chana masala|dum aloo|mix veg|matar|navratan|mushroom|soya chaap gravy|sev bhaji|aloo jeera|aloo masala/, image: '/images/paneer.webp' },
-  { id: 'fries', label: 'Fries & Snacks', match: /\bfries\b/, image: commons('French Fries.jpg') },
-  { id: 'soups', label: 'Soups', match: /\bsoup\b/, image: commons('TOMATO SOUP.JPG') },
-  { id: 'sandwiches', label: 'Sandwich Varieties', match: /sandwich|bread butter/, image: commons('Sandwich tasty food.jpg') },
+  { id: 'paneer-tikka', label: 'Tandoori Starters & Chaap', match: /paneer tikka(?!.*pizza)|chaap(?!.*gravy)|shashlik/, image: STUDIO_PHOTOS.paneerTikka },
+  { id: 'sizzlers', label: 'Sizzlers', match: /sizzler/, image: commons('Veg sizzlers.jpg') },
 
-  { id: 'breads-rice-thali', label: 'Breads, Rice & Thalis', match: /thali|combo|pav bhaji|chhole bhature|extra pav|extra bhature|roti|naan|paratha|rice|pulao|biryani/, image: commons('Punjabi Thali.JPG') },
-  { id: 'raita-sides', label: 'Raita, Curd & Sides', match: /raita|curd|papad|salad/, image: '/images/feast.webp' },
+  { id: 'paneer-curries', label: 'Signature Paneer Curries', match: /shahi paneer|kadai paneer|matar paneer|khoya paneer|paneer bhurji|paneer butter masala|paneer do pyaza|paneer lababdar|paneer pasanda|paneer makhani|paneer methi malai|paneer khada masala|handi paneer|special paneer angara/, image: STUDIO_PHOTOS.shahiPaneer },
+  { id: 'dal-curries', label: 'Slow-Simmered Dals', match: /\bdal\b/, image: STUDIO_PHOTOS.dalMakhani },
+  { id: 'vegetable-curries', label: 'Seasonal Vegetable Curries', match: /kaju curry|malai kofta|chana masala|dum aloo|mix veg|matar|navratan curry|mushroom(?!.*chilli)|soya chaap gravy|sev bhaji|aloo jeera|aloo masala/, image: commons('Malai Kofta Curry.jpg') },
 
-  { id: 'tea-coffee', label: 'Tea & Coffee', match: /\btea\b|\bchai\b|\bcoffee\b/, image: commons('Masala Chai.JPG') },
-  { id: 'lassi-coolers', label: 'Lassi & Coolers', match: /lassi|chhaach|lime soda|iced tea/, image: commons('Buttermilk and lassi.jpg') },
-  { id: 'shakes', label: 'Shake Varieties', match: /shake/, image: commons('Chocolate Milk Shake.jpg') },
-  { id: 'cold-drinks', label: 'Cold Drinks & Water', match: /soft drink|mineral water/, image: '/images/snacks.webp' },
+  { id: 'noodles-rice', label: 'Wok Noodles & Fried Rice', match: /noodle|fried rice/, image: STUDIO_PHOTOS.hakkaNoodles },
+  { id: 'indo-chinese', label: 'Indo-Chinese Starters', match: /manchurian|chilli paneer|chilli potato|spring roll|chinese bhel|crispy corn|chilli mushroom/, image: commons('Paneer Chilli, Bengaluru (2026) 02.jpg') },
 
-  { id: 'gulab-jamun', label: 'Gulab Jamun', match: /gulab jamun/, image: commons('Gulab Jamun Indian Dessert.jpg') },
-  { id: 'ice-cream', label: 'Ice Cream & Sundaes', match: /ice cream|sundae/, image: commons('ICECREAM.jpg') }
+  { id: 'pizza', label: 'Stone-Baked Pizzas', match: /\bpizza\b/, image: commons('Margherita pizza on plate.jpg') },
+  { id: 'pasta', label: 'Artisan Pastas', match: /\bpasta\b/, image: commons('Penne on plate with Arrabbiata 2025-02-12 04.jpg') },
+  { id: 'fries', label: 'Fries & Crispy Bites', match: /\bfries\b|paneer 65|peanut masala/, image: commons('Fries (Peri Peri) 2026.jpg') },
+
+  { id: 'soups', label: 'Comforting Soups', match: /\bsoup\b/, image: commons('Veg Manchow Soup.jpg') },
+  { id: 'sandwiches', label: 'Grilled & Club Sandwiches', match: /sandwich|bread butter/, image: commons('Grilled cheese sandwich with roasted tomato soup.jpg') },
+
+  { id: 'breads', label: 'Tandoori Rotis, Naans & Parathas', match: /\broti\b|\bnaan\b|\bparatha\b/, image: commons('Garlic Butter Naan Food by Ms Ujwala Kasambe DSCN1136 (3).jpg') },
+  { id: 'rice-biryani', label: 'Handi Biryani, Pulao & Rice', match: /biryani|pulao|\brice\b/, image: commons('Vegetable Biryani IMG 001.jpg') },
+  { id: 'thalis-meals', label: 'Royal Thalis & Street Classics', match: /thali|combo(?!.*raita)|pav bhaji|chhole bhature|extra pav|extra bhature/, image: STUDIO_PHOTOS.royalThali },
+
+  { id: 'tea-coffee', label: 'Artisanal Chai & Coffee', match: /\btea\b(?!.*iced)|\bchai\b|\bcoffee\b/, image: commons('Masala Chai.JPG') },
+  { id: 'lassi-coolers', label: 'Lassi, Chhaach & Coolers', match: /lassi|chhaach|lime soda|iced tea|soft drink|mineral water/, image: commons('Mango Lassi .jpg') },
+  { id: 'shakes', label: 'Thick Shakes', match: /shake/, image: commons('Oreo milkshake - Creperie Doux Sourire 2025-05-03.jpg') },
+
+  { id: 'gulab-jamun', label: 'Warm Indian Desserts', match: /gulab jamun/, image: commons('Two Gulab Jamun in a plate 01.jpg') },
+  { id: 'ice-cream', label: 'Ice Creams & Sundaes', match: /ice cream|sundae/, image: commons('Strawberry Ice Cream Sundae (26853326174).jpg') },
+  { id: 'raita-sides', label: 'Raita, Curd, Papad & Salads', match: /raita|curd|papad|salad/, image: commons('Boondi Raita.JPG') },
 ];
 
-export function foodPhotoGroup(item) {
-  const name = String(item?.name || '').toLowerCase();
-  const category = String(item?.category || '').toLowerCase();
-  const matched = photoGroups.find(group => group.match.test(name));
-  if (matched) return { id: matched.id, label: matched.label, image: matched.image };
-  if (/beverages|shakes/.test(category)) return { id: 'beverages', label: 'Beverages', image: commons('Buttermilk and lassi.jpg') };
-  if (/chinese/.test(category)) return { id: 'indo-chinese', label: 'Indo-Chinese Starters', image: commons('Veg manchurian recipe.jpg') };
-  if (/tandoori/.test(category)) return { id: 'paneer-tikka', label: 'Tandoori Starters & Chaap', image: commons('Paneer Tikka in Food.jpg') };
-  if (/north indian|handi/.test(category)) return { id: 'paneer-curries', label: 'Indian Curries', image: commons('Shahi Paneer.jpg') };
-  const slug=category.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'aanch-favourites';
-  return { id: 'menu-group-'+slug, label: item?.category||'Aanch Favourites', image: '/images/feast.webp' };
+// Detects previously seeded default images so existing database rows automatically
+// upgrade to the dish-specific high-resolution photos without overwriting admin uploads.
+const LEGACY_STATIC_DEFAULTS = new Set([
+  '/images/paneer.webp',
+  '/images/snacks.webp',
+  '/images/feast.webp',
+]);
+
+const LEGACY_TINY_BASE64_PREFIXES = [
+  'data:image/webp;base64,UklGRgoJAABXRUJQVlA4IP4I',
+  'data:image/webp;base64,UklGRgANAABXRUJQVlA4IPQM',
+  'data:image/webp;base64,UklGRpIKAABXRUJQVlA4IIYK',
+  'data:image/webp;base64,UklGRiAOAABXRUJQVlA4IBQO',
+];
+
+export function isLegacyDefaultFoodPhoto(value) {
+  if (typeof value !== 'string') return true;
+  const trimmed = value.trim();
+  if (!trimmed || /^sprite:/i.test(trimmed)) return true;
+  if (LEGACY_STATIC_DEFAULTS.has(trimmed)) return true;
+  if (LEGACY_TINY_BASE64_PREFIXES.some((prefix) => trimmed.startsWith(prefix))) return true;
+  if (/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/.+\?width=720$/i.test(trimmed)) {
+    return true;
+  }
+  return false;
 }
 
-export function foodPhoto(item) {
-  // Old menu records may contain the unsupported "sprite:" pseudo-URL.
-  // Only return browser-loadable image sources; otherwise use this dish's
-  // actual mapped photograph.
-  const savedImage = typeof item?.image === 'string' ? item.image.trim() : '';
-  const isBrowserImage = /^(?:https?:\/\/|\/images\/|data:image\/(?:webp|jpeg|png);base64,)/i.test(savedImage);
-  if (savedImage && !/^sprite:/i.test(savedImage) && isBrowserImage) return savedImage;
+function normalizeDishName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function foodPhotoGroup(item) {
+  const name = normalizeDishName(item?.name);
+  const category = String(item?.category || '').toLowerCase();
+  const matched = photoGroups.find((group) => group.match.test(name));
+  if (matched) return { id: matched.id, label: matched.label, image: matched.image };
+  if (/beverages|shakes/.test(category)) return { id: 'lassi-coolers', label: 'Lassi, Chhaach & Coolers', image: commons('Mango Lassi .jpg') };
+  if (/chinese/.test(category)) return { id: 'indo-chinese', label: 'Indo-Chinese Starters', image: STUDIO_PHOTOS.hakkaNoodles };
+  if (/tandoori/.test(category)) return { id: 'paneer-tikka', label: 'Tandoori Starters & Chaap', image: STUDIO_PHOTOS.paneerTikka };
+  if (/north indian|handi/.test(category)) return { id: 'paneer-curries', label: 'Signature Paneer Curries', image: STUDIO_PHOTOS.shahiPaneer };
+  if (/south indian|breakfast/.test(category)) return { id: 'dosa', label: 'Dosa Varieties', image: STUDIO_PHOTOS.masalaDosa };
+  if (/breads|rice/.test(category)) return { id: 'breads', label: 'Tandoori Rotis, Naans & Parathas', image: commons('Butter Naan 2.jpg') };
+  if (/thali|meals/.test(category)) return { id: 'thalis-meals', label: 'Royal Thalis & Street Classics', image: STUDIO_PHOTOS.royalThali };
+  const slug = category.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aanch-favourites';
+  return { id: 'menu-group-' + slug, label: item?.category || 'Aanch Favourites', image: STUDIO_PHOTOS.royalThali };
+}
+
+export function defaultFoodPhoto(item) {
+  const normalized = normalizeDishName(item?.name);
+  if (normalized && dishPhotos[normalized]) return dishPhotos[normalized];
   return foodPhotoGroup(item).image;
 }
 
+export function foodPhoto(item) {
+  const savedImage = typeof item?.image === 'string' ? item.image.trim() : '';
+  const isBrowserImage = /^(?:https?:\/\/|\/images\/|data:image\/(?:webp|jpeg|png);base64,)/i.test(savedImage);
+  if (savedImage && isBrowserImage && !isLegacyDefaultFoodPhoto(savedImage)) {
+    return savedImage;
+  }
+  return defaultFoodPhoto(item);
+}
+
 export function foodPhotoFallback(item) {
+  const name = normalizeDishName(item?.name);
   const category = String(item?.category || '').toLowerCase();
-  if (/north indian|handi|tandoori/.test(category)) return '/images/paneer.webp';
-  if (/chinese|continental|sandwich|soup/.test(category)) return '/images/snacks.webp';
-  return '/images/feast.webp';
+  if (/dosa|idli|vada|uttapam|upma|poha|dhokla/.test(name) || /south indian|breakfast/.test(category)) {
+    return STUDIO_PHOTOS.masalaDosa;
+  }
+  if (/tikka|chaap|sizzler|shashlik/.test(name) || /tandoori/.test(category)) {
+    return STUDIO_PHOTOS.paneerTikka;
+  }
+  if (/\bdal\b/.test(name)) {
+    return STUDIO_PHOTOS.dalMakhani;
+  }
+  if (/noodle|manchurian|chilli|fried rice|spring roll|chinese|pasta|pizza|fries|soup|sandwich/.test(name) || /chinese|continental|sandwich|soup/.test(category)) {
+    return STUDIO_PHOTOS.hakkaNoodles;
+  }
+  if (/paneer|curry|kofta|chana|aloo|veg|mushroom|sev/.test(name) || /north indian|handi/.test(category)) {
+    return STUDIO_PHOTOS.shahiPaneer;
+  }
+  return STUDIO_PHOTOS.royalThali;
 }
 
 export function foodPhotoStyle(item) {
@@ -76,7 +359,7 @@ export function foodPhotoStyle(item) {
     backgroundImage: 'url("' + String(foodPhoto(item)).replace(/"/g, '%22') + '")',
     backgroundSize: 'cover',
     backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat'
+    backgroundRepeat: 'no-repeat',
   };
 }
 

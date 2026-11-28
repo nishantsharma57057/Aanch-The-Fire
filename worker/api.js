@@ -2,7 +2,7 @@ import {notificationFeed} from './notifications.js';
 import {adminAuthRoute,adminSessionState,hasAdminSession} from './admin-auth.js';
 import {validPoint,distanceKm,eligiblePoint,DELIVERY_RADIUS_KM} from '../shared/delivery.js';
 import {menu,itemId,variantsFor} from '../src/menu.js';
-import {foodPhoto} from '../src/foodPhotos.js';
+import {foodPhoto,isLegacyDefaultFoodPhoto} from '../src/foodPhotos.js';
 const json=(value,status=200,headers={})=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json;charset=UTF-8','Cache-Control':'private, no-store',...headers}});
 class InputError extends Error {constructor(message,status=400){super(message);this.status=status}}
 const assert=(test,message,status=400)=>{if(!test)throw new InputError(message,status)};
@@ -29,7 +29,7 @@ function publicMenuItem(row){
  return {
   id:row.id,name:row.name,category:row.category,
   price:row.price===null||row.price===undefined?(row.price_label||'MRP'):Number(row.price),
-  image:typeof row.image==='string'&&!/^sprite:/i.test(row.image.trim())?row.image:'',description:row.description||'',
+  image:typeof row.image==='string'&&!isLegacyDefaultFoodPhoto(row.image)?row.image:foodPhoto({name:row.name,category:row.category}),description:row.description||'',
   variantLabel:row.variant_label||'',variants:parseVariants(row.variants),
   active:Number(row.is_active)!==0,sortOrder:Number(row.sort_order)||0
  };
